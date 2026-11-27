@@ -345,7 +345,9 @@ input[type=text],input[type=tel],input[type=date],input[type=number],select,text
 .qty.pq{min-width:260px}.qty .pq-t{flex:1;min-width:0}
 .pq-art{flex:none;width:58px;height:50px;display:grid;place-items:center}
 .pq-art>i{zoom:.6}
-.t-cup b{position:relative}.t-cup s{position:absolute;left:50%;top:3px;width:8px;height:8px;margin-left:-4px;border-radius:50%;text-decoration:none}
+.t-cup{position:relative}.t-cup s.tp{position:absolute;left:50%;top:-16px;width:2px;height:18px;background:#9AA3AC;text-decoration:none}.t-cup s.tp::after{content:'';position:absolute;left:2px;top:0;width:14px;height:9px;border-radius:2px;background:#2F7894}
+.t-box{display:flex;gap:3px;align-items:center;justify-content:center;width:70px;height:34px;border-radius:6px;background:#D8B98C;box-shadow:inset 0 -6px 0 #C4A272}.t-box b{display:block;width:16px;height:16px;border-radius:50%;background:#B8834F;box-shadow:inset 0 0 0 3px #D9A66C}
+.cupbox{border:2px dashed var(--line);border-radius:20px;padding:14px 16px;margin-top:12px}.cup-h{font-family:var(--display);font-size:18px;margin:0 0 4px}.cup-h small{font-family:var(--body);font-size:13px;color:var(--muted);font-weight:600}
 @media (max-width:820px){.kind button{padding:8px 10px;gap:8px}.kind small{display:none}.k-art{width:40px}.qty.pq{min-width:0}}
 .qty-g{flex-basis:100%;font-weight:700;font-size:13px;color:var(--muted);margin:8px 0 -2px}
 .cake .treats{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;justify-content:center;width:340px;box-sizing:border-box;padding:0 12px;margin-bottom:-6px;position:relative;z-index:1}
@@ -390,7 +392,7 @@ const money = n => (n<0?'-$':'$') + Math.abs(n).toLocaleString('es-MX');
 const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const TODAY = iso(new Date());
 const plus = n => {const d=new Date(TODAY+'T12:00:00'); d.setDate(d.getDate()+n); return iso(d);};
-const STORE='meche-demo-v6';
+const STORE='meche-demo-v8';
 let saved=null; try{saved=JSON.parse(localStorage.getItem(STORE)||'null');}catch(e){}
 const DAYS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -429,8 +431,9 @@ let CAT = [
     it('Pay de queso',280,{r:'entero',g:'Pay'}),it('Pay de queso con Nutella',330,{r:'entero',g:'Pay'}),it('Pay de queso con zarzamora',310,{r:'entero',g:'Pay'}),it('Pay de nuez',340,{r:'entero',g:'Pay'}),
     it('Gelatina mosaico',180,{r:'entera',g:'Gelatina'}),it('Gelatina de yoghurt',200,{r:'entera',g:'Gelatina'}),it('Gelatina Ferrero Rocher',260,{r:'entera',g:'Gelatina'}),
     it('Cheesecake',380,{r:'entero',g:'Cheesecake'}),
-    it('Galleta rellena de fresa',22,{r:'c/u',g:'Galletas'}),it('Galleta rellena de durazno',22,{r:'c/u',g:'Galletas'}),it('Galleta rellena de Nutella',25,{r:'c/u',g:'Galletas'}),it('Galleta rellena de cajeta',22,{r:'c/u',g:'Galletas'}),it('Galleta sin relleno',12,{r:'c/u',g:'Galletas'}),
-    it('Brownie clásico',30,{r:'c/u',g:'Brownies'}),it('Brownie con queso',35,{r:'c/u',g:'Brownies'})]},
+    it('Caja de galletas (12 pz)',240,{r:'por caja',g:'Galletas',caja:true}),
+    it('Brownie clásico · 6 pz',170,{r:'paquete',g:'Brownies'}),it('Brownie clásico · 12 pz',320,{r:'paquete',g:'Brownies'}),it('Brownie con queso · 6 pz',200,{r:'paquete',g:'Brownies'}),it('Brownie con queso · 12 pz',380,{r:'paquete',g:'Brownies'})]},
+  {key:'cupdeco',step:4,label:'Extras para cupcakes',sel:'multi',max:8,items:[it('Topper',8),it('Chispas de chocolate',3),it('Chispas de colores',3),it('Dip de chocolate',6),it('Perlas comestibles',4)]},
   {key:'envio',step:5,label:'Envío',sel:'one',req:true,items:[it('Recoge en tienda',0),it('Domicilio zona 1 (hasta 5 km)',50),it('Domicilio zona 2 (5 a 10 km)',90),it('Domicilio zona 3 (más de 10 km)',140)]}
 ];
 const catOf = k => CAT.find(c=>c.key===k);
@@ -457,7 +460,7 @@ const state = {mode:'pedido', selCot:null, view:'agenda', day:TODAY, step:0, sel
 const isTier = c => c.step>=1 && c.step<=3 && !['pisos','altura'].includes(c.key);
 const tipoOf = d => nameOf('tipo',d.tiers[0].sel.tipo);
 const kgOf = d => {const i=itemOf('tamC',d.tiers[0].sel.tamC); return tipoOf(d)==='Clásico'&&i?i.kg||0:0;};
-function vis(c,d){ d=d||draft; if(d.soloPostres&&!['postres','comp','envio'].includes(c.key)) return false; if(c.only&&!c.only.includes(tipoOf(d))) return false; if(c.minKg&&!(kgOf(d)>=c.minKg)) return false; if(c.onePiso&&pisosN(d)>1) return false; return true; }
+function vis(c,d){ d=d||draft; if(c.key==='cupdeco') return false; if(d.soloPostres&&!['postres','comp','envio'].includes(c.key)) return false; if(c.only&&!c.only.includes(tipoOf(d))) return false; if(c.minKg&&!(kgOf(d)>=c.minKg)) return false; if(c.onePiso&&pisosN(d)>1) return false; return true; }
 const pisosN = d => {const c=catOf('pisos'); return c&&vis(c,d)?Math.max(1,parseInt(nameOf('pisos',d.sel.pisos))||1):1;};
 const baseCat = d => CAT.find(c=>c.base&&vis(c,d));
 const tamTxt = d => {const c=baseCat(d); return c?nameOf(c.key,d.tiers[0].sel[c.key]):'';};
@@ -490,8 +493,8 @@ function sampleQuotes(){
   const c=freshOrder(); Object.assign(c,{nombre:'Ricardo Pérez',tel:'',sinFecha:true,ocasion:'Cumpleaños'}); c.sel.comp[idn('comp','Velas de número')]=2;
   Object.assign(c.tiers[0].sel,{tipo:idn('tipo','Chocoflan'),tamCF:idn('tamCF','Mediano'),pan:idn('pan','Chocolate'),cob:idn('cob','Cajeta')});
   const q1=makeQuote(a,'CT-0031',plus(-1)), q2=makeQuote(b,'CT-0032',plus(0)), q3=makeQuote(c,'CT-0030',plus(-9)); q3.estado='No aceptada';
-  const e=freshOrder(); Object.assign(e,{nombre:'Colegio Montessori',tel:'',sinFecha:false,ocasion:'Empresa o evento',fecha:plus(8),hora:'09:00'}); e.soloPostres=true; e.postColors=[idn('color','Lavanda'),idn('color','Blanco')]; e.postTexto='Día del niño';
-  e.sel.postres={}; e.sel.postres[idn('postres','Gelatina mosaico')]=3; e.sel.postres[idn('postres','Brownie con queso')]=20; e.sel.postres[idn('postres','Galleta rellena de Nutella')]=20;
+  const e=freshOrder(); Object.assign(e,{nombre:'Colegio Montessori',tel:'',sinFecha:false,ocasion:'Empresa o evento',fecha:plus(8),hora:'09:00'}); e.soloPostres=true; 
+  e.sel.postres={}; e.sel.postres[idn('postres','Gelatina mosaico')]=3; e.sel.postres[idn('postres','Brownie con queso · 12 pz')]=2; e.sel.postres[idn('postres','Caja de galletas (12 pz)')]=2; e.cajas=[{arr:'uno',s:['Nutella']},{arr:'mitad',s:['Fresa','Cajeta']}];
   const q4=makeQuote(e,'CT-0033',plus(0));
   return [q3,q1,q2,q4];
 }
@@ -590,6 +593,7 @@ function quoteLines(d){
   const L=[], t=d.tiers[0];
   CAT.filter(c=>c.step<=4&&vis(c,d)).forEach(c=>addCat(c,isTier(c)?t.sel[c.key]:d.sel[c.key],'',L));
   if(isPers(d)&&!SOLO(d)&&+t.cobPrecio>0) L.push(['Cobertura personalizada',+t.cobPrecio]);
+  const nc=nCup(d); if(nc) (d.sel.cupdeco||[]).forEach(id=>{const i=itemOf('cupdeco',id); if(i&&i.on) L.push(['Cupcakes · '+i.n+' × '+nc,i.p*nc]);});
   CAT.filter(c=>c.step>4&&vis(c,d)).forEach(c=>addCat(c,d.sel[c.key],'',L));
   return disc(L);
 }
@@ -621,7 +625,7 @@ function catBlock(c){
     body=`<div class="swatches">${items.map(i=>`<button class="sw" title="${esc(i.n)}" aria-label="${esc(i.n)}" data-color="${c.key}" data-val="${i.id}" aria-pressed="${s.includes(i.id)}" style="background:${i.c}"></button>`).join('')}</div>
       <p class="sub" style="margin-top:8px;font-size:14px">${s.map(id=>nameOf(c.key,id)).join(', ')||'Sin colores elegidos'}</p>`;
   } else if(c.sel==='qty'){
-    body=`<div class="opts">${items.map((i,k)=>{const q=s[i.id]||0, gh=i.g&&(k===0||items[k-1].g!==i.g)?`<span class="qty-g">${esc(i.g)}</span>`:'';return gh+`<div class="qty ${q?'on':''} ${c.key==='postres'?'pq':''}">${c.key==='postres'?`<span class="pq-art" aria-hidden="true">${treatArt(i.n,postCols(draft))}</span>`:''}<div class="pq-t"><b>${esc(i.n)}</b><small>${money(i.p)} ${esc(i.r||'c/u')}</small></div><div class="ctl"><button data-qty="${c.key}" data-val="${i.id}" data-d="-1" aria-label="Quitar ${esc(i.n)}">−</button><span>${q}</span><button data-qty="${c.key}" data-val="${i.id}" data-d="1" aria-label="Agregar ${esc(i.n)}">+</button></div></div>`;}).join('')}</div>`;
+    body=`<div class="opts">${items.map((i,k)=>{const q=s[i.id]||0, gh=i.g&&(k===0||items[k-1].g!==i.g)?`<span class="qty-g">${esc(i.g)}</span>`:'';return gh+`<div class="qty ${q?'on':''} ${c.key==='postres'?'pq':''}">${c.key==='postres'?`<span class="pq-art" aria-hidden="true">${treatArt(i.n,postCols(draft),cupEx(draft))}</span>`:''}<div class="pq-t"><b>${esc(i.n)}</b><small>${money(i.p)} ${esc(i.r||'c/u')}</small></div><div class="ctl"><button data-qty="${c.key}" data-val="${i.id}" data-d="-1" aria-label="Quitar ${esc(i.n)}">−</button><span>${q}</span><button data-qty="${c.key}" data-val="${i.id}" data-d="1" aria-label="Agregar ${esc(i.n)}">+</button></div></div>`;}).join('')}</div>`;
   } else if(c.ui==='select'){
     const cur=itemOf(c.key,s);
     body=`<select data-pickselect="${c.key}" id="sel-${c.key}" style="max-width:420px">${items.map(i=>`<option value="${i.id}" ${s===i.id?'selected':''}>${esc(i.n)} · ${esc(i.r||'')} · ${money(i.p)}</option>`).join('')}</select>
@@ -643,11 +647,12 @@ function missing(d){
   CAT.filter(c=>c.req&&vis(c,d)).forEach(c=>{ if(empty(isTier(c)?d.tiers[0].sel[c.key]:d.sel[c.key])) m.push(c.label.toLowerCase()); });
   if(isPers(d)&&!SOLO(d)&&!d.tiers[0].fotosCob.length&&!d.tiers[0].cobDetalle.trim()) m.push('foto o descripción de la cobertura personalizada');
   if(SOLO(d)&&!nPostres(d)) m.push('al menos un postre');
+  if(nCajas(d)&&cajasFaltan(d)) m.push('sabores de las cajas de galletas');
   if(isHome(d)&&!d.dir.trim()) m.push('calle y número para la entrega');
   if(state.mode!=='cot'){ if(!d.fecha) m.push('fecha de entrega'); if(!HOURS.includes(d.hora)) m.push('hora de entrega'); if(!d.pay) m.push('forma de pago'); if(!d.recibo) m.push('tipo de recibo'); }
   return m;
 }
-const STEP_OF = {'WhatsApp a 10 dígitos':0,'calle y número para la entrega':0,'fecha de entrega':5,'hora de entrega':5,'forma de pago':6,'tipo de recibo':6,'foto o descripción de la cobertura personalizada':2,'al menos un postre':4};
+const STEP_OF = {'WhatsApp a 10 dígitos':0,'calle y número para la entrega':0,'fecha de entrega':5,'hora de entrega':5,'forma de pago':6,'tipo de recibo':6,'foto o descripción de la cobertura personalizada':2,'al menos un postre':4,'sabores de las cajas de galletas':4};
 const missingCot = d => missing(d).filter(x=>x!=='WhatsApp a 10 dígitos'&&x!=='calle y número para la entrega');
 const KNOWN=['tipo','tamC','tamCF','tamTL','tamZ','pisos','altura','forma','pan','relleno','cob','color','adorno','comp','caja','envio','postres'];
 function listOf(obj,k){const s=obj[k]; if(s==null) return ''; if(Array.isArray(s)) return s.map(id=>nameOf(k,id)).join(', '); if(typeof s==='object') return Object.entries(s).filter(([,q])=>q>0).map(([id,q])=>nameOf(k,id)+' × '+q).join(', '); return nameOf(k,s);}
@@ -676,7 +681,8 @@ function specRows(d){
   const comp=listOf(d.sel,'comp'); if(comp) r.push(['Complementos',comp]);
   const cj=catOf('caja'); if(cj&&vis(cj,d)&&d.sel.caja) r.push(['Caja',listOf(d.sel,'caja')]);
   const pv=listOf(d.sel,'postres'); if(pv) r.push(['Postres',pv]);
-  if(SOLO(d)){const dz=[(d.postColors||[]).map(id=>nameOf('color',id)).join(', '),d.postTexto,d.postNotas].filter(Boolean).join(' · '); if(dz) r.push(['Diseño',dz]);}
+  if(nCajas(d)) r.push(['Galletas',cajasOf(d).map((c,k)=>'Caja '+(k+1)+': '+cajaTxt(c)).join(' · ')]);
+  if(nCup(d)){const cl=(d.postColors||[]).map(id=>nameOf('color',id)), dz=[cl.length?'Betún '+cl.join(' y ').toLowerCase():'',cupEx(d).join(', '),d.postTexto&&cupEx(d).some(x=>/topper/i.test(x))?'Topper: '+d.postTexto:'',d.postNotas].filter(Boolean).join(' · '); if(dz) r.push(['Cupcakes',dz]);}
   CAT.filter(c=>!isTier(c)&&!KNOWN.includes(c.key)&&vis(c,d)).forEach(c=>{const v=listOf(d.sel,c.key); if(v) r.push([c.label,v]);});
   if(d.alergias) r.push(['Alergias',d.alergias]);
   return r;
@@ -720,7 +726,7 @@ function stepBody(){
       <div class="group"><span class="label">Fotos de referencia <small>· hasta 4</small></span><label class="drop" for="f-foto">Agregar fotos que trae el cliente<br><small>Desde la galería o la cámara de la tablet</small></label><input type="file" id="f-foto" accept="image/*" multiple hidden>
         ${t.fotos.length?`<div class="thumbs">${t.fotos.map((src,i)=>`<figure><img src="${src}" alt="Referencia ${i+1}"><button data-delfoto="${i}" aria-label="Quitar foto ${i+1}">✕</button></figure>`).join('')}</div>`:''}</div>
       <div class="group"><label class="field"><span class="label">Notas de diseño <small>· opcional</small></span><textarea id="f-ndeco-${state.tier}" data-tf="notasDeco" placeholder="Ej. Como la foto 1 pero en tonos lavanda">${esc(t.notasDeco)}</textarea></label></div>`; }
-    case 4: return `<h2>${SOLO(d)?'Postres':'Complementos y postres'}</h2><p class="sub">${SOLO(d)?'Elige cuántos de cada uno.':'Lo que se suma al pastel, y postres para acompañar.'}</p>${SOLO(d)?catBlock(catOf('postres'))+postDesignHTML(d)+catBlock(catOf('comp')):(cats(4)||'<p class="sub">No hay complementos activos en el catálogo.</p>')}`;
+    case 4: return `<h2>${SOLO(d)?'Postres':'Complementos y postres'}</h2><p class="sub">${SOLO(d)?'Elige cuántos de cada uno.':'Lo que se suma al pastel, y postres para acompañar.'}</p>${SOLO(d)?catBlock(catOf('postres'))+cupDesignHTML(d)+cajasHTML(d)+alergHTML()+catBlock(catOf('comp')):(cats(4)||'<p class="sub">No hay complementos activos en el catálogo.</p>')+cupDesignHTML(d)+cajasHTML(d)}`;
     case 5: { if(state.mode==='cot') return cotEntrega(d); const n=orders.filter(o=>o.fecha===d.fecha).length; return `<h2>Entrega</h2>
       <div class="group row2"><label class="field"><span class="label">Fecha</span><input type="date" id="f-fecha" data-f="fecha" value="${d.fecha}" min="${TODAY}"></label>${sel('f-hora','hora','Hora',HOURS.includes(d.hora)?HOURS:['Elige la hora',...HOURS])}</div>
       ${n>=CAPACITY?`<div class="warn">Ese día ya tiene ${n} pasteles, el máximo configurado. Confirma con producción antes de aceptarlo.</div>`:`<p class="sub" style="margin-top:8px;font-size:14px">${fmtDate(d.fecha)}: ${n} de ${CAPACITY} pasteles agendados.</p>`}
@@ -773,20 +779,40 @@ function renderNuevo(){
 
 
 const SOLO = d => !!d.soloPostres;
+const _x=0;
 const visSteps = d => SOLO(d)?[0,4,5,6]:[0,1,2,3,4,5,6];
 const postCols = d => (d.postColors||[]).map(id=>(itemOf('color',id)||{}).c).filter(Boolean);
 function kindHTML(d){ return `<div class="kind" role="group" aria-label="¿Qué se va a pedir?"><button data-kind="pastel" aria-pressed="${!SOLO(d)}"><span class="k-art"><i class="k-cake"></i></span><span><b>Pastel</b><small>Armado completo en 7 pasos</small></span></button><button data-kind="postres" aria-pressed="${SOLO(d)}"><span class="k-art">${treatArt('Cupcake de vainilla')}</span><span><b>Postres</b><small>Cupcakes, pay, gelatina y más</small></span></button></div>`; }
-function postDesignHTML(d){ const cs=catOf('color').items.filter(i=>i.on), sel=d.postColors||[];
-  return `<div class="group"><span class="label">Diseño de los postres <small>· opcional, hasta 3 colores</small></span><div class="swatches">${cs.map(i=>`<button class="sw" title="${esc(i.n)}" aria-label="${esc(i.n)}" data-pcolor="${i.id}" aria-pressed="${sel.includes(i.id)}" style="background:${i.c}"></button>`).join('')}</div>
-    <p class="sub" style="margin-top:8px;font-size:14px">${sel.map(id=>nameOf('color',id)).join(', ')||'Colores de la casa'}</p></div>
-    <div class="group row2">${inp('f-ptexto','postTexto','Tema o mensaje <small>· opcional</small>','Ej. Unicornio, Feliz día mamá')}${inp('f-pnotas','postNotas','Notas de diseño <small>· opcional</small>','Ej. Betún lavanda con chispas doradas')}</div>
-    <div class="group">${inp('f-alerg','alergias','Alergias o restricciones <small>· opcional</small>','Ej. Sin nuez')}</div>`; }
+const nCup = d => Object.entries(d.sel.postres||{}).reduce((a,[id,q])=>a+(/cupcake/i.test(nameOf('postres',id))?(+q||0):0),0);
+const cupEx = d => (d.sel.cupdeco||[]).map(id=>nameOf('cupdeco',id)).filter(Boolean);
+function cupDesignHTML(d){ const n=nCup(d); if(!n) return ''; const cs=catOf('color').items.filter(i=>i.on), sel=d.postColors||[], cd=catOf('cupdeco'), ex=d.sel.cupdeco||[];
+  return `<div class="cupbox"><h3 class="cup-h">Diseño de los cupcakes <small>· ${n} cupcake${n>1?'s':''}</small></h3>
+    <div class="group"><span class="label">Color del betún <small>· hasta 2</small></span><div class="swatches">${cs.map(i=>`<button class="sw" title="${esc(i.n)}" aria-label="${esc(i.n)}" data-pcolor="${i.id}" aria-pressed="${sel.includes(i.id)}" style="background:${i.c}"></button>`).join('')}</div>
+    <p class="sub" style="margin-top:8px;font-size:14px">${sel.map(id=>nameOf('color',id)).join(' y ')||'Betún de la casa'}</p></div>
+    ${cd?`<div class="group"><span class="label">Extras <small>· el precio es por cupcake</small></span><div class="opts">${cd.items.filter(i=>i.on).map(i=>`<button class="opt" data-pick="cupdeco" data-val="${i.id}" aria-pressed="${ex.includes(i.id)}">${esc(i.n)}<small>+ ${money(i.p)} c/u</small></button>`).join('')}</div></div>`:''}
+    <div class="group row2">${cupEx(d).some(x=>/topper/i.test(x))?inp('f-ptexto','postTexto','Texto o tema del topper','Ej. Feliz cumpleaños, unicornio'):''}${inp('f-pnotas','postNotas','Notas para los cupcakes <small>· opcional</small>','Ej. Betún en remolino, chispas doradas')}</div></div>`; }
+const SAB_GAL=['Fresa','Durazno','Nutella','Cajeta','Sin relleno'], ARR_GAL={uno:'Un solo sabor',mitad:'Mitad y mitad',surt:'Surtida'};
+const nCajas = d => Object.entries(d.sel.postres||{}).reduce((a,[id,q])=>a+((itemOf('postres',id)||{}).caja?(+q||0):0),0);
+function cajasOf(d){ const n=nCajas(d); d.cajas=d.cajas||[]; while(d.cajas.length<n) d.cajas.push({arr:'surt',s:[]}); if(d.cajas.length>n) d.cajas.length=n; return d.cajas; }
+const cajaTxt = c => c.arr==='surt'?'surtida':c.arr==='uno'?(c.s[0]||'falta sabor'):'mitad '+(c.s[0]||'?')+' y mitad '+(c.s[1]||'?');
+const cajasFaltan = d => cajasOf(d).some(c=>(c.arr==='uno'&&c.s.length<1)||(c.arr==='mitad'&&c.s.length<2));
+function cajasHTML(d){ const cs=cajasOf(d); if(!cs.length) return '';
+  return `<div class="cupbox"><h3 class="cup-h">Cajas de galletas <small>· ${cs.length} caja${cs.length>1?'s':''}</small></h3>${cs.map((c,k)=>`<div class="group"><span class="label">Caja ${k+1}</span>
+    <div class="opts">${Object.entries(ARR_GAL).map(([v,n])=>`<button class="opt" data-cajarr="${k}" data-val="${v}" aria-pressed="${c.arr===v}">${n}</button>`).join('')}</div>
+    ${c.arr==='surt'?'<p class="sub" style="margin-top:8px;font-size:14px">Lleva de todos los sabores.</p>':`<div class="opts" style="margin-top:8px">${SAB_GAL.map(f=>`<button class="opt" data-cajsab="${k}" data-val="${f}" aria-pressed="${c.s.includes(f)}">${f}</button>`).join('')}</div><p class="sub" style="margin-top:6px;font-size:13px">${c.arr==='uno'?'Elige 1 sabor':'Elige 2 sabores'}</p>`}</div>`).join('')}</div>`; }
+const alergHTML = () => `<div class="group">${inp('f-alerg','alergias','Alergias o restricciones <small>· opcional</small>','Ej. Sin nuez')}</div>`;
 const nPostres = d => Object.values(d.sel.postres||{}).reduce((a,b)=>a+(+b||0),0);
-function treatArt(n,cols){ const x=n.toLowerCase(); cols=cols||[];
-  if(x.includes('cupcake')) return `<i class="t-cup"><b style="background:${cols[0]||(x.includes('chocolate')?'#6B4330':'#F6B8C8')}">${cols[1]?`<s style="background:${cols[1]}"></s>`:''}</b><u></u></i>`;
+function treatArt(n,cols,ex){ const x=n.toLowerCase(); cols=cols||[]; ex=(ex||[]).join(' ').toLowerCase();
+  if(x.includes('cupcake')) { const fr=cols[0]||(x.includes('chocolate')?'#6B4330':'#F6B8C8');
+    const bg=ex.includes('dip')?`linear-gradient(to bottom,#5A3420 0 45%,${fr} 45%)`:cols[1]?`linear-gradient(135deg,${fr} 0 50%,${cols[1]} 50%)`:fr;
+    const sp=ex.includes('chispas de chocolate')?'radial-gradient(#3B2414 1.6px,transparent 2px) 0 0/8px 7px,':'';
+    const sc=ex.includes('chispas de colores')?'radial-gradient(#F7DD72 1.6px,transparent 2px) 0 0/9px 8px,radial-gradient(#2F7894 1.6px,transparent 2px) 4px 3px/9px 8px,':'';
+    const pe=ex.includes('perla')?'radial-gradient(#FFFFFF 2.2px,transparent 2.6px) 2px 2px/10px 9px,':'';
+    return `<i class="t-cup"${ex.includes('topper')?' style="margin-top:16px"':''}>${ex.includes('topper')?'<s class="tp"></s>':''}<b style="background:${sp}${sc}${pe}${bg}"></b><u></u></i>`; }
   if(x.startsWith('pay')) return `<i class="t-pay" style="--top:${x.includes('nutella')?'#5A3420':x.includes('zarzamora')?'#5E2750':x.includes('nuez')?'#8B5A2B':'#F6E7B8'}"></i>`;
-  if(x.startsWith('gelatina')) return `<i class="t-gel" style="background:${x.includes('mosaico')?`radial-gradient(circle at 30% 40%,${cols[0]||'#F6B8C8'} 0 7px,transparent 8px),radial-gradient(circle at 66% 52%,${cols[1]||'#AEE3CF'} 0 7px,transparent 8px),radial-gradient(circle at 45% 76%,${cols[2]||'#F7DD72'} 0 6px,transparent 7px),#FFF6F0`:x.includes('ferrero')?'radial-gradient(circle at 50% 20%,#D9B45A 0 6px,transparent 7px),linear-gradient(to bottom,#8A5A3C,#5A3420)':'linear-gradient(to bottom,#F6B8C8 0 30%,#FFF3F6 30%)'}"></i>`;
+  if(x.startsWith('gelatina')) return `<i class="t-gel" style="background:${x.includes('mosaico')?'radial-gradient(circle at 30% 40%,#F6B8C8 0 7px,transparent 8px),radial-gradient(circle at 66% 52%,#AEE3CF 0 7px,transparent 8px),radial-gradient(circle at 45% 76%,#F7DD72 0 6px,transparent 7px),#FFF6F0':x.includes('ferrero')?'radial-gradient(circle at 50% 20%,#D9B45A 0 6px,transparent 7px),linear-gradient(to bottom,#8A5A3C,#5A3420)':'linear-gradient(to bottom,#F6B8C8 0 30%,#FFF3F6 30%)'}"></i>`;
   if(x.includes('cheesecake')) return '<i class="t-chz"></i>';
+  if(x.includes('caja de galletas')) return '<i class="t-box"><b></b><b></b><b></b></i>';
   if(x.startsWith('galleta')) { const c=x.includes('fresa')?'#D9467C':x.includes('durazno')?'#F2A65A':x.includes('nutella')?'#5A3420':x.includes('cajeta')?'#C08443':''; return `<i class="t-cookie">${c?`<b style="background:${c}"></b>`:''}</i>`; }
   if(x.startsWith('brownie')) return `<i class="t-brw ${x.includes('queso')?'q':''}"></i>`;
   if(x.includes('elote')) return '<i class="t-elote"></i>';
@@ -794,7 +820,7 @@ function treatArt(n,cols){ const x=n.toLowerCase(); cols=cols||[];
 }
 function treatsHTML(d){
   const list=Object.entries(d.sel.postres||{}).filter(([,q])=>q>0).map(([id,q])=>[itemOf('postres',id),q]).filter(x=>x[0]);
-  const art=list.slice(0,9).map(([i,q])=>`<span class="tr" title="${esc(i.n)}"><em>${q>1?'× '+q:''}</em>${treatArt(i.n,postCols(d))}</span>`).join('');
+  const art=list.slice(0,9).map(([i,q])=>`<span class="tr" title="${esc(i.n)}"><em>${q>1?'× '+q:''}</em>${treatArt(i.n,postCols(d),cupEx(d))}</span>`).join('');
   return `<div class="cake" aria-hidden="true">${art?`<div class="treats">${art}</div>`:'<div class="treats-empty">Elige los postres abajo</div>'}<div class="plate" style="width:380px"></div><div class="stem"></div><div class="foot"></div></div>`;
 }
 const soloNote = h => `<h2>${h}</h2><p class="sub">Este pedido es solo de postres, así que este paso no aplica. Los postres se eligen en el paso 5.</p>`;
@@ -1010,7 +1036,9 @@ document.addEventListener('click',e=>{
   if(D.moff!==undefined){state.mOff=+D.moff===0?0:(state.mOff||0)+(+D.moff); render(); return;}
   if(D.open){state.sel=D.open; go('nota'); return;}
   if(D.kind){draft.soloPostres=D.kind==='postres'; if(!visSteps(draft).includes(state.step)) state.step=draft.soloPostres?4:1; render(); return;}
-  if(D.pcolor){const a=draft.postColors=draft.postColors||[],k=a.indexOf(D.pcolor); if(k>=0)a.splice(k,1); else {if(a.length>=3)a.shift(); a.push(D.pcolor);} render(); return;}
+  if(D.pcolor){const a=draft.postColors=draft.postColors||[],k=a.indexOf(D.pcolor); if(k>=0)a.splice(k,1); else {if(a.length>=2)a.shift(); a.push(D.pcolor);} render(); return;}
+  if(D.cajarr!==undefined){const c=cajasOf(draft)[+D.cajarr]; c.arr=D.val; c.s=c.s.slice(0,D.val==='uno'?1:D.val==='mitad'?2:0); render(); return;}
+  if(D.cajsab!==undefined){const c=cajasOf(draft)[+D.cajsab], lim=c.arr==='uno'?1:2, k=c.s.indexOf(D.val); if(k>=0) c.s.splice(k,1); else {if(c.s.length>=lim) c.s.shift(); c.s.push(D.val);} render(); return;}
   if(D.step!==undefined){state.step=+D.step; if(!visSteps(draft).includes(state.step)) state.step=4; render(); window.scrollTo({top:0}); const cur=document.querySelector('.step[aria-current]'); if(cur) cur.scrollIntoView({inline:'center',block:'nearest'}); return;}
   if(D.pick){const c=catOf(D.pick),s=ensureSel(c);
     if(c.sel==='one'){ setOne(c,D.val); if(c.key==='pisos') syncTiers(); }
