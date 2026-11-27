@@ -401,8 +401,8 @@ input[type=text],input[type=tel],input[type=date],input[type=number],select,text
 @media (max-width:820px){.v-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.v-tile b{font-size:21px}.v-two{grid-template-columns:1fr}.vc-plot{height:170px}.vc{padding-left:46px}.vc-g span{left:-46px;width:40px}.hb-row{grid-template-columns:96px minmax(0,1fr) auto}.v-bar .tabs{overflow-x:auto;flex-wrap:nowrap;max-width:100%}.v-table td.v-desc,.v-table th:nth-child(4){display:none}.v-table td{padding:8px 6px;font-size:12.5px}.v-nav b{font-size:15px}}
 
 .rc{position:relative;margin:0 auto;background:#fff;box-shadow:0 1px 0 #ddd,0 6px 14px rgba(0,0,0,.08);overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rc .receipt{position:relative;z-index:1;background:transparent;box-shadow:none;width:auto;padding-top:4px}
-.rc-wm{position:absolute;z-index:0;left:50%;top:56%;width:80%;transform:translate(-50%,-50%);opacity:.09;pointer-events:none}
+.rc .receipt{position:relative;z-index:1;background:transparent;box-shadow:none;width:auto;}
+.rc-wm{position:absolute;z-index:0;left:50%;top:50%;width:80%;transform:translate(-50%,-50%);opacity:.09;pointer-events:none}
 .rc-logo{display:block;width:40%;margin:14px auto 0}
 
 .installbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -1101,7 +1101,7 @@ function receiptHTML(o){
   L.push(hr,pad('TOTAL',money(o.total)));
   if(o.pagado>0) L.push(pad('Pagado'+(o.metodo?' '+o.metodo.toLowerCase():''),money(o.pagado)));
   L.push(pad(o.total-o.pagado>0?'Saldo al entregar':'Saldo',money(o.total-o.pagado)),hr,ctr('No se aceptan cambios'),ctr('ni devoluciones'),ctr('¡Gracias por tu pedido!'));
-  return `<div class="receipt-wrap"><div class="rc" style="width:${w+4}ch"><img class="rc-wm" src="${TICKET_LOGO}" alt=""><img class="rc-logo" src="${TICKET_LOGO}" alt="Pastelería Meche"><pre class="receipt" aria-label="Vista previa del recibo">${esc(L.join('\n'))}</pre></div></div>`;
+  return `<div class="receipt-wrap"><div class="rc" style="width:${w+4}ch"><img class="rc-wm" src="${TICKET_LOGO}" alt=""><pre class="receipt" aria-label="Vista previa del recibo">${esc(L.join('\n'))}</pre></div></div>`;
 }
 function renderNota(){
   const o=orders.find(x=>x.folio===state.sel);
