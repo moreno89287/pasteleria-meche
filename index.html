@@ -812,7 +812,7 @@ function stepBody(){
       <div class="group row2">${d.pay!=='due'?sel('f-met','metodo','Método',['Efectivo','Transferencia','Tarjeta']):'<span></span>'}<span></span></div>
       <div class="group row2"><label class="field"><span class="label">Descuento <small>· solo dueña</small></span><input type="number" min="0" step="10" id="f-desc" data-f="desc" data-num value="${d.desc||''}" placeholder="0"></label>${inp('f-dmot','descMotivo','Motivo del descuento','Ej. Cliente frecuente')}</div>
       <div class="group"><label class="field"><span class="label">Notas internas <small>· no salen en la nota del cliente</small></span><textarea id="f-notas" data-f="notas" placeholder="Ej. Confirmar color con foto el jueves">${esc(d.notas)}</textarea></label></div>
-      <div class="group"><label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted)"><input type="checkbox" id="f-pol" data-check="politica" ${d.politica?'checked':''} style="margin-top:3px"> El cliente conoce la política de cambios (48 horas antes) y cancelación.</label></div>
+      <div class="group"><label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted)"><input type="checkbox" id="f-pol" data-check="politica" ${d.politica?'checked':''} style="margin-top:3px"> El cliente sabe que no se aceptan cambios ni devoluciones.</label></div>
       <div class="group"><span class="label">Recibo para el cliente</span><div class="opts">
         <button class="opt" data-recibo="imp" aria-pressed="${d.recibo==='imp'}">Imprimir<small>Impresora de tickets</small></button>
         <button class="opt" data-recibo="wa" aria-pressed="${d.recibo==='wa'}">WhatsApp<small>Al ${esc(d.tel||'número del cliente')}</small></button>
@@ -1086,7 +1086,7 @@ function noteHTML(o){
     ${o.lines?`<h3>Cotización</h3><div class="lines">${o.lines.map(l=>`<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join('')}</div>`:''}
     <div class="total"><span>Total</span><b>${money(o.total)}</b></div>
     <div class="lines" style="margin-top:8px">${o.pay==='due'&&o.pagado===0?`<div class="line"><span>Forma de pago</span><span>Paga al entregar</span></div>`:`<div class="line"><span>Pagado${o.metodo?' ('+o.metodo.toLowerCase()+')':''}</span><span>${money(o.pagado)}</span></div><div class="line"><span>Saldo</span><span>${money(o.total-o.pagado)}</span></div>`}</div>
-    <div class="policy">Cambios en diseño hasta 48 horas antes de la entrega. Conserva esta nota para recoger tu pedido.</div></div>`;
+    <div class="policy">No se aceptan cambios ni devoluciones. Conserva esta nota para recoger tu pedido.</div></div>`;
 }
 function receiptHTML(o){
   const w=state.paper===58?32:48, pad=(l,r)=>{l=String(l);r=String(r);const sp=Math.max(1,w-l.length-r.length);return l.length+r.length+1>w?l.slice(0,w-r.length-2)+'… '+r:l+' '.repeat(sp)+r;}, ctr=t=>{t=String(t).slice(0,w);return ' '.repeat(Math.floor((w-t.length)/2))+t;}, hr='-'.repeat(w);
@@ -1094,7 +1094,7 @@ function receiptHTML(o){
   (o.lines||[[o.desc,o.total]]).forEach(l=>L.push(pad(l[0],money(l[1]))));
   L.push(hr,pad('TOTAL',money(o.total)));
   if(o.pagado>0) L.push(pad('Pagado'+(o.metodo?' '+o.metodo.toLowerCase():''),money(o.pagado)));
-  L.push(pad(o.total-o.pagado>0?'Saldo al entregar':'Saldo',money(o.total-o.pagado)),hr,ctr('Cambios hasta 48 h antes'),ctr('¡Gracias por tu pedido!'));
+  L.push(pad(o.total-o.pagado>0?'Saldo al entregar':'Saldo',money(o.total-o.pagado)),hr,ctr('No se aceptan cambios'),ctr('ni devoluciones'),ctr('¡Gracias por tu pedido!'));
   return `<div class="receipt-wrap"><pre class="receipt" style="width:${w+4}ch" aria-label="Vista previa del recibo">${esc(L.join('\n'))}</pre></div>`;
 }
 function renderNota(){
