@@ -2,7 +2,7 @@
 <meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF2FC"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111925"><meta name="description" content="Pedidos y cotizaciones de Pastelería Meche">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Meche"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}</style><script src="supabase.js"></script></head><body>
 <title>Pastelería Meche</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -213,6 +213,31 @@ textarea{min-height:70px;resize:vertical}
 .cot-wrap{display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:22px;align-items:start}.cot-wrap>*{min-width:0}
 @media (max-width:1100px){.cot-wrap{grid-template-columns:1fr}}
 @media print{.cot-wrap{display:block!important}.cot-wrap .actions{display:none!important}.cot-wrap .note{border:0}}
+
+/* ===== Cuenta, nube e impresión ===== */
+.login{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:var(--bg);overflow:auto}
+.login-card{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;display:grid;gap:14px;box-shadow:0 10px 30px rgba(20,40,70,.12)}
+.login-logo{background:#fff;border-radius:14px;padding:10px;border:1px solid var(--line)}
+.login-logo img{width:100%;max-width:220px;display:block;margin:0 auto}
+.login-card h1{margin:0;font-size:24px;text-align:center}
+.login-card .sub{text-align:center;margin:0}
+.login-card label{display:grid;gap:6px;font-weight:700;font-size:14px}
+.login-card input{font:inherit;color:var(--ink);border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;width:100%;box-sizing:border-box}
+.login-card input:focus{outline:2px solid var(--teal);outline-offset:1px}
+.login-card .btn{width:100%;justify-content:center}
+.login-card .linkbtn{justify-self:center;font-size:14px}
+.lg-err{color:var(--warn);background:var(--warn-bg);border-radius:10px;padding:8px 10px;font-weight:700;margin:0;font-size:14px}
+.nubebadge{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--teal);color:var(--on-teal);font-weight:800;font-size:13px;padding:8px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:calc(100vw - 24px)}
+.nubebadge{}@media (max-width:820px){.nubebadge{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+.nubebadge.warn{background:var(--warn);color:#2A1C05}
+#printzone{display:none}
+@media print{
+  .rc{width:auto!important;box-shadow:none!important;margin:0!important}
+  .receipt{font-size:2.45mm!important;line-height:1.3!important;padding:0 0 5mm!important}
+  body.pz .app,body.pz .toast,body.pz #login,body.pz #nubebadge{display:none!important}
+  body.pz #printzone{display:block!important}
+  body.pz #printzone .receipt-wrap{background:#fff!important;padding:0!important;border-radius:0!important}
+}
 /* ===== Diseño elegido: Configurador visual ===== */
 :root{--lav:#C3D6FA;--lav-soft:#E3EBFC;--teal:#2F7894;--teal-strong:#1F5A70;--ink:#1E2B3A;--muted:#5F6D7E;--bg:#EEF2FC;--surface:#FFFFFF;--line:#E1E8F4;--on-teal:#FFFFFF;--soft:#F6F8FD;--stand:#9FB2D8;
   --ok:#2E8B57;--ok-bg:#E3F4EA;--warn:#A85F00;--warn-bg:#FDF0DF;--due:#7A4FB0;--due-bg:#F1E8F8;--display:'Quicksand','Manrope',system-ui,sans-serif;--body:'Manrope',system-ui,-apple-system,sans-serif}
@@ -417,11 +442,24 @@ input[type=text],input[type=tel],input[type=date],input[type=number],select,text
     <button class="nav" data-go="ventas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Ventas</button>
     <button class="nav" data-go="catalogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h16M6 18v-5a6 6 0 0 1 12 0v5M12 4v3"/></svg>Catálogo</button>
     <button class="nav" data-go="marca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.5"/><circle cx="15" cy="10" r="1.5"/><path d="M8.5 15c2 1.5 5 1.5 7 0"/></svg>Mi marca</button>
-    <div class="foot">Demo con datos de ejemplo</div>
+    <div class="foot" id="side-foot">Demo con datos de ejemplo</div>
   </nav>
   <main class="main" id="main"></main>
 </div>
 <div class="toast" id="toast" hidden></div>
+<div id="login" class="login" hidden><form class="login-card" id="login-form" autocomplete="on">
+  <div class="login-logo"><img src="logo.png" alt="Pastelería Meche"></div>
+  <h1>Entrar</h1>
+  <p class="sub">Usa la cuenta de la pastelería para ver los pedidos en la tablet, el celular y la PC.</p>
+  <label>Correo<input id="lg-email" type="email" autocomplete="username" required></label>
+  <label>Contraseña<input id="lg-pass" type="password" autocomplete="current-password" required></label>
+  <p id="lg-err" class="lg-err" hidden></p>
+  <button class="btn" type="submit">Entrar</button>
+  <button class="linkbtn" type="button" data-verdemo>Ver la demo con datos de ejemplo</button>
+</form></div>
+<div id="nubebadge" class="nubebadge" hidden role="status"></div>
+<div id="printzone" aria-hidden="true"></div><style id="pz-page"></style>
+
 
 <script>
 const LOGO = document.querySelector('.brand img').src;
@@ -530,8 +568,8 @@ let nextFolio = 150;
   orders=all; nextFolio=all.length+1;
 })();
 
+const BASE_CAT=JSON.stringify(CAT);
 if(saved&&saved.orders){orders=saved.orders; CAT=saved.cat; nextFolio=saved.next; uid=saved.uid;}
-function save(){try{localStorage.setItem(STORE,JSON.stringify({orders,cat:CAT,next:nextFolio,uid,quotes,nextCot}));}catch(e){}}
 const state = {mode:'pedido', selCot:null, view:'agenda', day:TODAY, step:0, sel:null, catStep:'all', newCat:false, paper:80, tier:0};
 
 const isTier = c => c.step>=1 && c.step<=3 && !['pisos','altura'].includes(c.key);
@@ -680,8 +718,9 @@ const isHome = d => !nameOf('envio',d.sel.envio).startsWith('Recoge');
 function fmtDate(iso){if(!iso) return 'Por definir';const d=new Date(iso+'T12:00:00');return DAYS[d.getDay()]+' '+d.getDate()+' de '+MONTHS[d.getMonth()];}
 function weekDays(){const out=[];const base=new Date(TODAY+'T12:00:00');for(let i=0;i<7;i++){const d=new Date(base);d.setDate(base.getDate()+i);out.push(d.toISOString().slice(0,10));}return out;}
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function achicar(src,cb){ const im=new Image(); im.onload=()=>{ const k=Math.min(1,1400/Math.max(im.width,im.height)); if(k===1&&src.length<600000){cb(src);return;} const c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); cb(c.toDataURL('image/jpeg',.8)); }; im.onerror=()=>cb(src); im.src=src; }
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2400);}
-function topbar(){return `<div class="topbar"><img src="${LOGO}" alt="Pastelería Meche"><span class="example">Datos de ejemplo</span></div>`;}
+function topbar(){return `<div class="topbar"><img src="${LOGO}" alt="Pastelería Meche"><span class="example">${NUBE.on?'En línea':'Datos de ejemplo'}</span></div>`;}
 function payPill(o){const p=PAY[o.pay];let txt=p.n;if(o.pay==='dep')txt='Anticipo '+money(o.pagado)+' · resta '+money(o.total-o.pagado);if(o.pay==='due')txt='Cobrar '+money(o.total)+' al entregar';return `<span class="pill ${p.cls}">${txt}</span>`;}
 
 /* ---------- Agenda ---------- */
@@ -1155,11 +1194,246 @@ function renderMarca(){
       <tr><td style="color:var(--muted);padding:6px 0">Capacidad diaria</td><td style="text-align:right;font-weight:700">${CAPACITY} pasteles</td></tr>
       <tr><td style="color:var(--muted);padding:6px 0">Anticipo sugerido</td><td style="text-align:right;font-weight:700">50%</td></tr></table></div>
     <div class="panel"><h2>La app en este equipo</h2><p class="sub" style="font-size:14px">${standalone()?'Ya está instalada en este equipo.':'Instálala en la tablet o el celular para abrirla desde la pantalla de inicio, como cualquier app.'}</p>
-      <div class="installbar">${standalone()?'':'<button class="btn" data-install>Instalar app</button>'}<button class="btn ghost" data-reset>Restablecer datos de ejemplo</button></div>
-      <p class="sub" style="margin-top:10px;font-size:13px">Demo: los pedidos que captures se guardan solo en este equipo.</p></div>
+      <div class="installbar">${standalone()?'':'<button class="btn" data-install>Instalar app</button>'}${NUBE.on?'':'<button class="btn ghost" data-reset>Restablecer datos de ejemplo</button>'}</div>
+      <p class="sub" style="margin-top:10px;font-size:13px">${NUBE.on?'Los pedidos se guardan en línea y se ven en todos los equipos.':'Demo: los pedidos que captures se guardan solo en este equipo.'}</p></div>${panelNube()}${panelImp()}
   </div>`;
 }
 
+
+/* ===== Nube (Supabase): cuenta, sincronización entre equipos e impresión en la PC ===== */
+const SB_URL='https://wmtrfvwgrabmmbksckuf.supabase.co', SB_KEY='sb_publishable_MyDeV4r7qPUBJxt5dQ5gEQ_l9NMXiXY';
+const STORE_N='meche-nube-v1', MODO_K='meche-modo', IMP_K='meche-impresion', PAPEL_K='meche-papel';
+const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}};
+const NUBE={usado:false,on:false,listo:false,user:null,estado:'',snapP:new Map(),snapQ:new Map(),snapCat:'',sent:new Map(),kOf:new Map(),busy:false,again:false,ch:null,sub:false,ult:0};
+const COLA={items:[],busy:false,hechos:0,vistos:new Set()};
+let sb=null;
+const H=s=>{let h=5381,i=s.length; while(i) h=(h*33)^s.charCodeAt(--i); return (h>>>0).toString(36)+'.'+s.length;};
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((a,kk)=>(a[kk]=x[kk],a),{}):x);
+const numOf=f=>+((String(f).match(/(\d+)$/)||[0,0])[1]);
+const catJSON=()=>JSON.stringify({cat:CAT,uid});
+function nubeNext(){ nextFolio=orders.reduce((m,o)=>Math.max(m,numOf(o.folio)),0)+1; nextCot=quotes.reduce((m,q)=>Math.max(m,numOf(q.folio)),0)+1; }
+function modoImp(){ const m=lsGet(IMP_K)||'aqui'; return m!=='aqui'&&!NUBE.on?'aqui':m; }
+function pendientes(){
+  const d=(arr,snap)=>{const cur=new Set(),ch=[]; arr.forEach(o=>{cur.add(o.folio); if(snap.get(o.folio)!==H(JSON.stringify(o))) ch.push(o.folio);}); return [ch,[...snap.keys()].filter(f=>!cur.has(f))];};
+  const [p,pd]=d(orders,NUBE.snapP),[q,qd]=d(quotes,NUBE.snapQ);
+  return {p,pd,q,qd,cat:H(catJSON())!==NUBE.snapCat,n:p.length+pd.length+q.length+qd.length};
+}
+function guardarCache(){ if(!NUBE.on) return; lsSet(STORE_N,JSON.stringify({user:NUBE.user.id,orders,quotes,cat:CAT,uid,sp:[...NUBE.snapP],sq:[...NUBE.snapQ],sc:NUBE.snapCat})); }
+function leerCache(id){ try{const c=JSON.parse(lsGet(STORE_N)||'null'); return c&&c.user===id?c:null;}catch(e){return null;} }
+function estadoTxt(){ return {ok:'Todo está guardado en línea.',sync:'Sincronizando…',offline:'Sin internet. Los cambios se guardan aquí y se suben solos al volver la conexión.',error:'No se pudo guardar en línea. Se vuelve a intentar solo.'}[NUBE.estado]||''; }
+function setEstado(s){ NUBE.estado=s; const e=document.getElementById('nube-est'); if(e) e.textContent=estadoTxt(); badge(); }
+function badge(){
+  const sf=document.getElementById('side-foot'); if(sf) sf.textContent=NUBE.on?'Pedidos en línea':'Demo con datos de ejemplo';
+  const b=document.getElementById('nubebadge'); if(!b) return; const p=[]; const mal=NUBE.on&&(NUBE.estado==='offline'||NUBE.estado==='error');
+  if(mal) p.push(NUBE.estado==='offline'?'Sin internet · se guarda al volver':'Guardando en línea… reintentando');
+  if(NUBE.on&&modoImp()==='estacion') p.push('Impresora del mostrador lista'+(COLA.hechos?' · '+COLA.hechos+(COLA.hechos===1?' ticket':' tickets'):''));
+  b.textContent=p.join(' · '); b.hidden=!p.length; b.classList.toggle('warn',mal);
+}
+function softRender(){
+  clearTimeout(softRender.h); const a=document.activeElement;
+  if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','radio','file'].includes(a.type)){ softRender.h=setTimeout(softRender,1500); return; }
+  if(document.getElementById('login')&&!document.getElementById('login').hidden) return;
+  if(state.view==='nota'&&!orders.some(o=>o.folio===state.sel)) state.view='agenda';
+  if(state.view==='cotdet'&&!quotes.some(q=>q.folio===state.selCot)) state.view='cotizacion';
+  const y=scrollY; render(); scrollTo(0,y); badge();
+}
+function save(){
+  if(NUBE.on){ guardarCache(); nubeSync(); return; }
+  if(NUBE.usado) return;
+  try{localStorage.setItem(STORE,JSON.stringify({orders,cat:CAT,next:nextFolio,uid,quotes,nextCot}));}catch(e){}
+}
+async function nubeSync(){
+  if(!NUBE.on||!NUBE.listo) return; if(NUBE.busy){NUBE.again=true; return;} NUBE.busy=true;
+  try{
+    do{ NUBE.again=false; await pushTabla('pedidos',orders,NUBE.snapP); await pushTabla('cotizaciones',quotes,NUBE.snapQ); await pushCat(); }while(NUBE.again);
+    guardarCache(); setEstado('ok');
+  }catch(e){ console.warn('nube',e); setEstado(navigator.onLine?'error':'offline'); }
+  NUBE.busy=false;
+}
+async function pushTabla(t,arr,snap){
+  for(const o of arr){ const k=NUBE.kOf.get(t+o.folio); if(snap.has(o.folio)&&k&&o._k!==k){ await renumerar(t,o); NUBE.again=true; return; } }
+  for(const o of arr.slice()){ if(snap.has(o.folio)) continue;
+    if(!o._k) o._k=Math.random().toString(36).slice(2)+Date.now().toString(36);
+    const f=o.folio, j=JSON.stringify(o), h=H(j), body=JSON.parse(j);
+    NUBE.sent.set(t+f,canon(body));
+    const {error}=await sb.from(t).insert({folio:f,data:body});
+    if(error){
+      if(error.code==='23505'){ const r=await sb.from(t).select('data').eq('folio',f).maybeSingle();
+        if(r.data&&r.data.data&&r.data.data._k===o._k){ snap.set(f,h); NUBE.kOf.set(t+f,o._k); continue; }
+        await renumerar(t,o); NUBE.again=true; return; }
+      throw error; }
+    snap.set(f,h); NUBE.kOf.set(t+f,o._k);
+  }
+  const ch=[]; arr.forEach(o=>{ if(!snap.has(o.folio)) return; const j=JSON.stringify(o),h=H(j); if(snap.get(o.folio)!==h) ch.push({folio:o.folio,j,h}); });
+  for(let i=0;i<ch.length;i+=100){ const part=ch.slice(i,i+100), rows=part.map(c=>({folio:c.folio,data:JSON.parse(c.j)}));
+    rows.forEach(r=>NUBE.sent.set(t+r.folio,canon(r.data)));
+    const {error}=await sb.from(t).upsert(rows); if(error) throw error; part.forEach(c=>snap.set(c.folio,c.h)); }
+  const cur=new Set(arr.map(o=>o.folio)), del=[...snap.keys()].filter(f=>!cur.has(f));
+  if(del.length){ const {error}=await sb.from(t).delete().in('folio',del); if(error) throw error; del.forEach(f=>snap.delete(f)); }
+}
+async function pushCat(){
+  const j=catJSON(),h=H(j); if(h===NUBE.snapCat) return; const body=JSON.parse(j);
+  NUBE.sent.set('ajustes',canon(body));
+  const {error}=await sb.from('ajustes').upsert({clave:'catalogo',data:body}); if(error) throw error; NUBE.snapCat=h;
+}
+async function renumerar(t,o){
+  const {data,error}=await sb.from(t).select('folio'); if(error) throw error;
+  const arr=t==='pedidos'?orders:quotes, viejo=o.folio;
+  const max=Math.max(numOf(viejo),...(data||[]).map(r=>numOf(r.folio)),...arr.map(x=>numOf(x.folio)));
+  const nuevo=(t==='pedidos'?'PM-':'CT-')+String(max+1).padStart(4,'0');
+  o.folio=nuevo;
+  if(t==='pedidos'){ if(state.sel===viejo) state.sel=nuevo; quotes.forEach(q=>{if(q.pedido===viejo) q.pedido=nuevo;}); }
+  else if(state.selCot===viejo) state.selCot=nuevo;
+  nubeNext(); softRender(); toast('Otro equipo usó el folio '+viejo+'. Este quedó como '+nuevo);
+}
+async function traerTodo(t){
+  let all=[],from=0;
+  for(;;){ const {data,error}=await sb.from(t).select('folio,data').order('folio').range(from,from+999); if(error) throw error; all=all.concat(data); if(data.length<1000) break; from+=1000; }
+  return all;
+}
+async function nubeCargar(){
+  if(!NUBE.listo) setEstado('sync');
+  const [P,Q,A]=await Promise.all([traerTodo('pedidos'),traerTodo('cotizaciones'),sb.from('ajustes').select('data').eq('clave','catalogo').maybeSingle()]);
+  if(A.error) throw A.error;
+  if(NUBE.busy){ await new Promise(r=>setTimeout(r,800)); return nubeCargar(); }
+  const pend=pendientes();
+  const merge=(t,arr,rows,ch,del)=>{ const m=new Map(rows.map(r=>[r.folio,r.data])), snap=new Map(), extra=[];
+    for(const [f,o] of m){ snap.set(f,H(JSON.stringify(o))); if(o&&o._k) NUBE.kOf.set(t+f,o._k); }
+    arr.forEach(o=>{ if(!ch.includes(o.folio)) return; const sv=m.get(o.folio); if(!sv||sv._k===o._k) m.set(o.folio,o); else extra.push(o); });
+    del.forEach(f=>m.delete(f)); return [[...m.values(),...extra],snap]; };
+  const [no,sp]=merge('pedidos',orders,P,pend.p,pend.pd), [nq,sq]=merge('cotizaciones',quotes,Q,pend.q,pend.qd);
+  orders=no; quotes=nq; NUBE.snapP=sp; NUBE.snapQ=sq;
+  if(A.data&&A.data.data&&A.data.data.cat){ const d=A.data.data;
+    if(!pend.cat){ CAT=d.cat; uid=Math.max(uid,d.uid||0); NUBE.snapCat=H(catJSON()); }
+    else NUBE.snapCat=H(JSON.stringify(d));
+  } else NUBE.snapCat='';
+  NUBE.listo=true; NUBE.ult=Date.now(); nubeNext(); guardarCache(); softRender(); setEstado('ok');
+  await nubeSync();
+}
+async function recargar(){ try{ await nubeCargar(); }catch(e){ console.warn('nube',e); setEstado(navigator.onLine?'error':'offline'); } }
+function remoto(t,p){
+  if(!NUBE.listo) return;
+  if(t==='ajustes'){ const r=p.new; if(!r||r.clave!=='catalogo'||!r.data) return; if(NUBE.sent.get('ajustes')===canon(r.data)) return;
+    CAT=r.data.cat; uid=Math.max(uid,r.data.uid||0); NUBE.snapCat=H(catJSON()); guardarCache(); softRender(); return; }
+  const arr=t==='pedidos'?orders:quotes, snap=t==='pedidos'?NUBE.snapP:NUBE.snapQ;
+  if(p.eventType==='DELETE'){ const f=p.old&&p.old.folio; if(!f) return; const k=NUBE.kOf.get(t+f); const i=arr.findIndex(x=>x.folio===f&&(!k||x._k===k)); if(i>=0) arr.splice(i,1); snap.delete(f); NUBE.kOf.delete(t+f); }
+  else { const r=p.new; if(!r||!r.folio) return;
+    if(!r.data){ sb.from(t).select('folio,data').eq('folio',r.folio).maybeSingle().then(x=>{ if(x.data) remoto(t,{eventType:'UPDATE',new:x.data}); }); return; }
+    if(NUBE.sent.get(t+r.folio)===canon(r.data)) return;
+    const i=arr.findIndex(x=>x.folio===r.folio&&x._k===r.data._k); if(i>=0) arr[i]=r.data; else arr.push(r.data);
+    snap.set(r.folio,H(JSON.stringify(r.data))); if(r.data._k) NUBE.kOf.set(t+r.folio,r.data._k); }
+  nubeNext(); guardarCache(); softRender();
+}
+function nubeEscuchar(){
+  if(NUBE.ch) sb.removeChannel(NUBE.ch); NUBE.sub=false;
+  const on=(ch,t,ev,fn)=>ch.on('postgres_changes',{event:ev,schema:'public',table:t},fn);
+  let ch=sb.channel('meche-'+Math.random().toString(36).slice(2,8));
+  ['pedidos','cotizaciones','ajustes'].forEach(t=>{ ch=on(ch,t,'*',p=>remoto(t,p)); });
+  ch=on(ch,'impresiones','INSERT',p=>colaAgregar(p.new));
+  NUBE.ch=ch.subscribe(st=>{ if(st==='SUBSCRIBED'){ if(NUBE.sub) recargar(); NUBE.sub=true; if(modoImp()==='estacion') colaPendientes(); } });
+}
+async function entrar(user){
+  NUBE.on=true; NUBE.usado=true; NUBE.user=user; NUBE.listo=false; ocultarLogin();
+  const c=leerCache(user.id);
+  if(c){ orders=c.orders||[]; quotes=c.quotes||[]; CAT=c.cat||JSON.parse(BASE_CAT); uid=Math.max(uid,c.uid||0); NUBE.snapP=new Map(c.sp||[]); NUBE.snapQ=new Map(c.sq||[]); NUBE.snapCat=c.sc||''; }
+  else { orders=[]; quotes=[]; CAT=JSON.parse(BASE_CAT); NUBE.snapP=new Map(); NUBE.snapQ=new Map(); NUBE.snapCat=''; }
+  draft=freshOrder(); state.step=0; state.tier=0; state.mode='pedido'; if(['nota','cotdet','nuevo'].includes(state.view)) state.view='agenda';
+  nubeNext(); render(); badge();
+  await recargar();
+  nubeEscuchar();
+}
+function mostrarLogin(){ const l=$('#login'); l.hidden=false; $('#lg-err').hidden=true; setTimeout(()=>{const e=$('#lg-email'); if(e&&!e.value) e.focus();},50); }
+function ocultarLogin(){ $('#login').hidden=true; }
+async function login(){
+  const em=$('#lg-email').value.trim(), pw=$('#lg-pass').value, er=$('#lg-err'), bt=$('#login-form button[type=submit]');
+  er.hidden=true;
+  if(!sb){ er.textContent='No se pudo conectar. Revisa el internet e intenta de nuevo.'; er.hidden=false; return; }
+  bt.disabled=true; bt.textContent='Entrando…';
+  let res; try{ res=await sb.auth.signInWithPassword({email:em,password:pw}); }catch(e){ res={error:e}; }
+  bt.disabled=false; bt.textContent='Entrar';
+  if(res.error){ const m=String(res.error.message||''); er.textContent=/invalid/i.test(m)?'Correo o contraseña incorrectos.':!navigator.onLine?'Sin internet. Conéctate para entrar.':'No se pudo entrar: '+m; er.hidden=false; return; }
+  lsSet(MODO_K,'nube'); $('#lg-pass').value=''; await entrar(res.data.user); toast('Sesión iniciada');
+}
+async function salir(){
+  if(NUBE.on&&pendientes().n){ toast('Hay cambios que aún no se suben. Conéctate a internet y espera un momento'); nubeSync(); return; }
+  NUBE.on=false; try{ await sb.auth.signOut(); }catch(e){} lsSet(STORE_N,null); lsSet(MODO_K,null); location.reload();
+}
+/* ---------- Impresión ---------- */
+function ticketPrueba(){
+  const w=state.paper===58?32:48, c=t=>' '.repeat(Math.max(0,Math.floor((w-t.length)/2)))+t, hr='-'.repeat(w);
+  const L=[c('PASTELERIA MECHE'),c('Prueba de impresion'),hr,c(new Date().toLocaleDateString('es-MX')+' '+new Date().toTimeString().slice(0,5)),'',c('Si puedes leer esto,'),c('la impresora esta lista.'),'',hr];
+  return `<div class="receipt-wrap"><div class="rc" style="width:${w+4}ch"><img class="rc-wm" src="${TICKET_LOGO}" alt=""><pre class="receipt">${esc(L.join('\n'))}</pre></div></div>`;
+}
+function imprimirTicket(o,papel){ return new Promise(res=>{
+  const prev=state.paper; state.paper=+papel===80?80:58;
+  const pz=document.getElementById('printzone'); pz.innerHTML=o==='prueba'?ticketPrueba():receiptHTML(o); state.paper=prev;
+  document.getElementById('pz-page').textContent='@page{margin:0}'; document.body.classList.add('pz');
+  const fin=()=>{ document.body.classList.remove('pz'); pz.innerHTML=''; document.getElementById('pz-page').textContent=''; res(); };
+  setTimeout(()=>{ try{ window.print(); }catch(e){} setTimeout(fin,400); },250);
+});}
+async function mandarPC(tipo,folio){
+  const {error}=await sb.from('impresiones').insert({tipo,folio,papel:state.paper});
+  toast(error?'No se pudo mandar a la impresora. Revisa el internet':tipo==='prueba'?'Prueba enviada a la PC del mostrador':'Ticket enviado a la impresora del mostrador');
+}
+function imprimir(){
+  const v=state.view;
+  if(v==='nota'&&modoImp()==='pc'){ nubeSync(); mandarPC('pedido',state.sel); return; }
+  if(v==='nota'){ toast('Imprimiendo recibo ('+state.paper+' mm)'); const o=orders.find(x=>x.folio===state.sel); if(o) imprimirTicket(o,state.paper); return; }
+  toast(v==='cotdet'?'Abriendo impresión de la cotización':'Abriendo impresión'); setTimeout(()=>window.print(),300);
+}
+function pruebaImp(){ if(modoImp()==='pc'){ mandarPC('prueba','PRUEBA'); return; } toast('Imprimiendo ticket de prueba'); imprimirTicket('prueba',state.paper); }
+async function colaPendientes(){
+  if(!NUBE.on||modoImp()!=='estacion') return;
+  const desde=new Date(Date.now()-12*3600e3).toISOString();
+  const {data,error}=await sb.from('impresiones').select('*').is('impreso',null).gte('creado',desde).order('id');
+  if(!error&&data) data.forEach(colaAgregar);
+}
+function colaAgregar(j){
+  if(!j||!NUBE.on||modoImp()!=='estacion'||j.impreso||COLA.vistos.has(j.id)) return;
+  COLA.vistos.add(j.id); COLA.items.push(j); colaCorrer();
+}
+async function colaCorrer(){
+  if(COLA.busy) return; COLA.busy=true;
+  while(COLA.items.length){
+    const j=COLA.items.shift();
+    const {data,error}=await sb.from('impresiones').update({impreso:new Date().toISOString()}).eq('id',j.id).is('impreso',null).select('id');
+    if(error||!data||!data.length) continue;
+    let o=j.tipo==='prueba'?'prueba':null;
+    for(let k=0;k<8&&!o;k++){ o=orders.find(x=>x.folio===j.folio)||null;
+      if(!o){ const r=await sb.from('pedidos').select('data').eq('folio',j.folio).maybeSingle(); if(r.data) o=r.data.data; else await new Promise(r=>setTimeout(r,1500)); } }
+    if(!o){ toast('No se encontró el pedido '+j.folio+' para imprimir'); continue; }
+    await imprimirTicket(o,j.papel); COLA.hechos++; badge();
+  }
+  COLA.busy=false;
+}
+/* ---------- Mi marca ---------- */
+function panelNube(){
+  return NUBE.on?`<div class="panel"><h2>Cuenta</h2><p class="sub" style="font-size:14px">Sesión iniciada como <b>${esc(NUBE.user.email||'')}</b>.</p><p class="sub" id="nube-est" style="font-size:13px;margin-top:6px">${estadoTxt()}</p><div class="installbar"><button class="btn ghost" data-logout>Cerrar sesión</button></div></div>`
+  :`<div class="panel"><h2>Cuenta</h2><p class="sub" style="font-size:14px">Entra con la cuenta de la pastelería para guardar los pedidos en línea y verlos en la tablet, el celular y la PC.</p><div class="installbar"><button class="btn" data-login>Entrar</button></div></div>`;
+}
+function panelImp(){
+  const m=modoImp(), o=(v,t)=>`<button class="opt" data-impmodo="${v}" aria-pressed="${m===v}">${t}</button>`;
+  const txt=m==='pc'?'Al dar “Imprimir”, el ticket se manda por internet a la PC del mostrador y sale solo.':m==='estacion'?'Deja la app abierta en esta PC. Los tickets que manden la tablet o el celular se imprimen aquí automáticamente.':'Al dar “Imprimir”, el ticket sale en la impresora conectada a este equipo.';
+  return `<div class="panel"><h2>Impresión de tickets</h2><p class="sub" style="font-size:14px;margin-bottom:10px">¿Dónde sale el ticket cuando das “Imprimir” en este equipo?</p>
+    <div class="opts">${o('aqui','En este equipo')}${o('pc','En la PC del mostrador')}${o('estacion','Este equipo es la PC que imprime')}</div>
+    <p class="sub" style="font-size:13px;margin-top:10px">${txt}${NUBE.on?'':' Para usar la PC del mostrador, primero entra con la cuenta de la pastelería.'}</p>
+    <div class="tabs" style="margin-top:12px"><button class="tab" data-paper="58" aria-pressed="${state.paper===58}">Papel 58 mm</button><button class="tab" data-paper="80" aria-pressed="${state.paper===80}">Papel 80 mm</button></div>
+    <div class="installbar"><button class="btn ghost" data-imptest>Imprimir ticket de prueba</button></div></div>`;
+}
+async function nubeInit(){
+  state.paper=+(lsGet(PAPEL_K)||58)===80?80:58;
+  document.addEventListener('submit',e=>{ if(e.target.id==='login-form'){ e.preventDefault(); login(); } });
+  addEventListener('online',()=>{ if(NUBE.on) NUBE.listo?nubeSync():recargar(); });
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&NUBE.on&&Date.now()-NUBE.ult>30000) recargar(); });
+  setInterval(()=>{ if(!NUBE.on) return; if(!NUBE.listo) recargar(); else if(NUBE.estado==='error'||NUBE.estado==='offline') nubeSync(); },20000);
+  if(!window.supabase){ if(lsGet(MODO_K)==='nube') toast('Sin conexión con la nube. Mostrando la demo'); return; }
+  sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'meche-auth'}});
+  sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_OUT'&&NUBE.on){ NUBE.on=false; lsSet(MODO_K,null); location.reload(); } });
+  let session=null; try{ session=(await sb.auth.getSession()).data.session; }catch(e){}
+  if(session) return entrar(session.user);
+  if(lsGet(MODO_K)!=='demo') mostrarLogin();
+}
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(); window._bip=e;});
@@ -1180,7 +1454,7 @@ document.addEventListener('click',e=>{
   if(D.vig){draft.vig=+D.vig; render(); return;}
   if(D.sinfecha){draft.sinFecha=D.sinfecha==='1'; if(!draft.sinFecha&&(!draft.fecha||draft.fecha<TODAY)) draft.fecha=plus(3); if(!draft.sinFecha&&!HOURS.includes(draft.hora)) draft.hora='16:00'; render(); return;}
   if(b.hasAttribute('data-savecot')){ const d=draft,m=missingCot(d); if(m.length){toast('Falta: '+m.join(', ')); return;}
-    const q=makeQuote(d,'CT-00'+(nextCot++),TODAY); quotes.push(q); state.selCot=q.folio; draft=freshOrder(); state.mode='pedido'; state.step=0; state.tier=0; go('cotdet'); toast('Cotización '+q.folio+' guardada'); return; }
+    const q=makeQuote(d,'CT-'+String(nextCot++).padStart(4,'0'),TODAY); quotes.push(q); state.selCot=q.folio; draft=freshOrder(); state.mode='pedido'; state.step=0; state.tier=0; go('cotdet'); toast('Cotización '+q.folio+' guardada'); return; }
   if(D.wacot){const q=quotes.find(x=>x.folio===D.wacot); const tel=(q.tel||'').replace(/\D/g,''); window.open('https://wa.me/'+(tel.length===10?'52'+tel:'')+'?text='+encodeURIComponent(cotWaText(q)),'_blank'); return;}
   if(D.cotestado){const q=quotes.find(x=>x.folio===state.selCot); q.estado=D.cotestado; render(); toast('Cotización: '+q.estado.toLowerCase()); return;}
   if(D.convert){const q=quotes.find(x=>x.folio===D.convert); draft=Object.assign(freshOrder(),clone(q.draft),{fromCot:q.folio,pay:'',recibo:''}); if(draft.sinFecha||!draft.fecha||draft.fecha<TODAY){draft.fecha=''; draft.hora='';} draft.sinFecha=false; if(cotState(q)==='Pendiente') draft.lock={sig:sigOf(draft),lines:q.lines.filter(l=>!String(l[0]).startsWith('Descuento')),folio:q.folio}; state.mode='pedido'; state.step=0; state.tier=0; go('nuevo'); toast('Pastel y precio copiados. Completa lo que falta para el pedido'); return;}
@@ -1205,8 +1479,8 @@ document.addEventListener('click',e=>{
   if(D.color){const c=catOf(D.color),s=ensureSel(c),i=s.indexOf(D.val); if(i>=0)s.splice(i,1); else {if(s.length>=c.max)s.shift(); s.push(D.val);} render(); return;}
   if(D.qty){const s=ensureSel(catOf(D.qty)); s[D.val]=Math.max(0,(s[D.val]||0)+(+D.d)); if(!s[D.val]) delete s[D.val]; render(); return;}
   if(D.recibo){draft.recibo=D.recibo; render(); return;}
-  if(D.paper){state.paper=+D.paper; render(); return;}
-  if(b.hasAttribute('data-print')){toast(state.view==='cotdet'?'Abriendo impresión de la cotización':'Abriendo impresión del recibo ('+state.paper+' mm)'); setTimeout(()=>window.print(),300); return;}
+  if(D.paper){state.paper=+D.paper; lsSet(PAPEL_K,D.paper); render(); return;}
+  if(b.hasAttribute('data-print')){imprimir(); return;}
   if(D.entrega){ const env=catOf('envio'); if(D.entrega==='rec') draft.sel.envio=(env.items.find(i=>i.n.startsWith('Recoge'))||{}).id; else if(!isHome(draft)) draft.sel.envio=(env.items.find(i=>i.on&&!i.n.startsWith('Recoge'))||{}).id; render(); return; }
   if(D.payopt){draft.pay=D.payopt; render(); return;}
   if(D.pct){draft.pct=+D.pct; render(); return;}
@@ -1216,16 +1490,21 @@ document.addEventListener('click',e=>{
   if(b.hasAttribute('data-copytier')){const prev=draft.tiers[state.tier-1],c=clone(prev); c.fotos=tierObj().fotos; draft.tiers[state.tier]=c; render(); toast('Copiado del piso '+state.tier+'. Ajusta lo que cambie'); return;}
   if(b.hasAttribute('data-save')){
     const d=draft,m=missing(d); if(m.length){toast('Falta: '+m.join(', ')); return;}
-    const t=totalOf(d),folio='PM-0'+(nextFolio++);
+    const t=totalOf(d),folio='PM-'+String(nextFolio++).padStart(4,'0');
     const pagado=d.pay==='full'?t:d.pay==='dep'?depOf(d):0;
     orders.push({folio,cliente:d.nombre,fecha:d.fecha,hora:d.hora,
       desc:descOf(d),
       total:t,pay:d.pay,pagado,metodo:d.pay==='due'?'':d.metodo,kind:SOLO(d)?'postres':'pastel',tipo:SOLO(d)?'Postres':tipoOf(d),estado:'Confirmado',entrega:isHome(d)?'Domicilio':'Recoger',entregaTxt:nameOf('envio',d.sel.envio),dir:isHome(d)?[[d.dir,d.colonia].filter(Boolean).join(', '),d.refs].filter(Boolean).join(' · '):'',
       spec:specRows(d),lines:quoteLines(d),fotos:d.tiers.flatMap(t=>t.fotos),notas:d.notas,recibo:d.recibo,tel:d.tel});
     if(d.fromCot){const q=quotes.find(x=>x.folio===d.fromCot); if(q){q.estado='Convertida en pedido'; q.pedido=folio;}}
-    state.sel=folio; state.day=d.fecha; draft=freshOrder(); state.step=0; state.tier=0; go('nota'); toast('Pedido '+folio+' guardado. '+({imp:'Imprimiendo recibo',wa:'Recibo enviado por WhatsApp',ambos:'Imprimiendo recibo y enviándolo por WhatsApp'})[d.recibo]); return;}
+    state.sel=folio; state.day=d.fecha; draft=freshOrder(); state.step=0; state.tier=0; go('nota'); toast('Pedido '+folio+' guardado. '+({imp:'Imprimiendo recibo',wa:'Recibo enviado por WhatsApp',ambos:'Imprimiendo recibo y enviándolo por WhatsApp'})[d.recibo]); if(d.recibo==='imp'||d.recibo==='ambos') setTimeout(()=>imprimir(),700); return;}
   if(D.estado){const o=orders.find(x=>x.folio===state.sel);o.estado=D.estado;render();toast('Estado: '+o.estado);return;}
   if(D.cobrar){const o=orders.find(x=>x.folio===D.cobrar);o.pagado=o.total;o.pay='full';render();toast('Pago registrado. Pedido liquidado');return;}
+  if(b.hasAttribute('data-verdemo')){ lsSet(MODO_K,'demo'); ocultarLogin(); toast('Demo con datos de ejemplo'); return; }
+  if(b.hasAttribute('data-login')){ mostrarLogin(); return; }
+  if(b.hasAttribute('data-logout')){ salir(); return; }
+  if(D.impmodo){ if(D.impmodo!=='aqui'&&!NUBE.on){ toast('Primero entra con la cuenta de la pastelería'); return; } lsSet(IMP_K,D.impmodo); if(D.impmodo==='estacion') colaPendientes(); badge(); render(); toast(D.impmodo==='estacion'?'Esta PC imprimirá los tickets':D.impmodo==='pc'?'Los tickets saldrán en la PC del mostrador':'Los tickets saldrán en este equipo'); return; }
+  if(b.hasAttribute('data-imptest')){ pruebaImp(); return; }
   if(D.toast){toast(D.toast);return;}
   if(D.wa){const o=orders.find(x=>x.folio===D.wa); const t=['*Pastelería Meche*','Pedido '+o.folio,'Cliente: '+o.cliente,'Entrega: '+fmtDate(o.fecha)+', '+o.hora+' · '+(o.entregaTxt||o.entrega),'',...(o.lines?o.lines.map(l=>'• '+l[0]+': '+money(l[1])):['• '+o.desc]),'','*Total: '+money(o.total)+'*',o.pagado>0?'Pagado: '+money(o.pagado):'Paga al entregar',o.total-o.pagado>0?'Saldo: '+money(o.total-o.pagado):'Pedido liquidado','','¡Gracias por tu pedido!'].join('\n');
     const tel=(o.tel||'').replace(/\D/g,''); window.open('https://wa.me/'+(tel.length===10?'52'+tel:'')+'?text='+encodeURIComponent(t),'_blank'); return;}
@@ -1252,10 +1531,10 @@ document.addEventListener('change',e=>{const t=e.target,D=t.dataset;
   if(D.pd!==undefined) return;
   if(D.tf){ tierObj()[D.tf]=D.tf==='cobPrecio'?Math.max(0,+t.value||0):t.value; if(D.tf==='mensajeColor'||D.tf==='cobPrecio') render(); return; }
   if(t.id==='f-fotocob'&&t.files.length){ const T=tierObj(); const files=[...t.files].slice(0,4-T.fotosCob.length); let left=files.length; if(!left){toast('Máximo 4 fotos'); return;}
-    files.forEach(file=>{const r=new FileReader(); r.onload=()=>{T.fotosCob.push(r.result); if(--left===0){render(); toast('Foto de la cobertura agregada');}}; r.readAsDataURL(file);}); return; }
+    files.forEach(file=>{const r=new FileReader(); r.onload=()=>achicar(r.result,u=>{T.fotosCob.push(u); if(--left===0){render(); toast('Foto de la cobertura agregada');}}); r.readAsDataURL(file);}); return; }
   if(D.check){ draft[D.check]=t.checked; return; }
   if(t.id==='f-foto'&&t.files.length){ const T=tierObj(); const files=[...t.files].slice(0,4-T.fotos.length); let left=files.length; if(!left){toast('Máximo 4 fotos'); return;}
-    files.forEach(file=>{const r=new FileReader(); r.onload=()=>{T.fotos.push(r.result); if(--left===0){render(); toast(files.length+(files.length>1?' fotos agregadas':' foto agregada'));}}; r.readAsDataURL(file);}); return; }
+    files.forEach(file=>{const r=new FileReader(); r.onload=()=>achicar(r.result,u=>{T.fotos.push(u); if(--left===0){render(); toast(files.length+(files.length>1?' fotos agregadas':' foto agregada'));}}); r.readAsDataURL(file);}); return; }
   if(D.edn){const i=itemOf(D.edn,D.id); const v=t.value.trim(); if(v){const parts=v.split(' · '); i.n=parts[0]; if(parts[1]!==undefined) i.r=parts.slice(1).join(' · '); else delete i.r; toast('Guardado');} else t.value=i.n; return;}
   if(D.edp){const i=itemOf(D.edp,D.id); i.p=Math.max(0,+t.value||0); toast(i.n+': '+money(i.p)); return;}
   if(D.edc){itemOf(D.edc,D.id).c=t.value; return;}
@@ -1264,6 +1543,7 @@ document.addEventListener('change',e=>{const t=e.target,D=t.dataset;
 quotes=(saved&&saved.quotes)||sampleQuotes(); nextCot=(saved&&saved.nextCot)||nextCot;
 ['click','change'].forEach(ev=>document.addEventListener(ev,()=>save()));
 render();
+nubeInit();
 if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
 </script>
 
