@@ -1,0 +1,17 @@
+{
+  "name": "Pastelería Meche · Pedidos",
+  "short_name": "Meche",
+  "description": "Pedidos, cotizaciones y agenda de Pastelería Meche",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EEF2FC",
+  "theme_color": "#2F7894",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
