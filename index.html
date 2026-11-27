@@ -335,6 +335,26 @@ input[type=text],input[type=tel],input[type=date],input[type=number],select,text
   .cal-head h1{font-size:24px}
 }
 
+.stage-cap span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qty-g{flex-basis:100%;font-weight:700;font-size:13px;color:var(--muted);margin:8px 0 -2px}
+.cake .treats{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;justify-content:center;width:340px;box-sizing:border-box;padding:0 12px;margin-bottom:-6px;position:relative;z-index:1}
+.cake .treats i{border:0;border-radius:0;height:auto;background:none}
+.cake .tr{display:flex;flex-direction:column;align-items:center;gap:2px}
+.cake .tr em{font-style:normal;font-family:var(--display);font-weight:700;font-size:12px;color:var(--ink);min-height:14px}
+.cake .treats-empty{font-size:13px;color:var(--muted);margin-bottom:10px}
+.cake .treats .t-cup{display:flex;flex-direction:column;align-items:center}
+.cake .treats .t-cup b{display:block;width:40px;height:22px;border-radius:20px 20px 8px 8px}
+.cake .treats .t-cup u{display:block;width:32px;height:22px;margin-top:-3px;background:repeating-linear-gradient(90deg,#C3D6FA 0 4px,#ADC5F2 4px 8px);clip-path:polygon(0 0,100% 0,85% 100%,15% 100%)}
+.cake .treats .t-pay{display:block;width:92px;height:26px;border-radius:10px 10px 30px 30px/10px 10px 14px 14px;background:linear-gradient(to bottom,var(--top) 0 9px,#D9A66C 9px)}
+.cake .treats .t-gel{display:block;width:72px;height:48px;border-radius:36px 36px 10px 10px}
+.cake .treats .t-chz{display:block;width:84px;height:42px;border-radius:8px 8px 4px 4px;background:linear-gradient(to bottom,#C0392B 0 8px,#FFF1D6 8px 34px,#B8834F 34px)}
+.cake .treats .t-cookie{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#D9A66C;box-shadow:inset 0 0 0 3px #C08443}
+.cake .treats .t-cookie b{display:block;width:12px;height:12px;border-radius:50%}
+.cake .treats .t-brw{display:block;width:36px;height:28px;border-radius:4px;background:#5A3420;box-shadow:inset 0 6px 0 #6E4128}
+.cake .treats .t-brw.q{background:radial-gradient(circle at 45% 60%,#FFF6E0 0 6px,transparent 7px),#5A3420}
+.cake .treats .t-elote{display:block;width:74px;height:34px;border-radius:10px 10px 6px 6px;background:linear-gradient(to bottom,#D99A2B 0 7px,#F2C14E 7px)}
+.cake .treats .t-def{display:block;width:40px;height:30px;border-radius:8px;background:#F6B8C8}
+
 .installbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 </style>
 
@@ -359,13 +379,13 @@ const money = n => (n<0?'-$':'$') + Math.abs(n).toLocaleString('es-MX');
 const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const TODAY = iso(new Date());
 const plus = n => {const d=new Date(TODAY+'T12:00:00'); d.setDate(d.getDate()+n); return iso(d);};
-const STORE='meche-demo-v4';
+const STORE='meche-demo-v5';
 let saved=null; try{saved=JSON.parse(localStorage.getItem(STORE)||'null');}catch(e){}
 const DAYS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const CAPACITY = 5;
-const STEPS = ['Cliente','Pastel','Sabor','Decoración','Complementos','Entrega','Pago y resumen'];
-const STEPS_COT = ['Cliente','Pastel','Sabor','Decoración','Complementos','Fecha (opcional)','Resumen'];
+const STEPS = ['Cliente','Pastel','Sabor','Decoración','Complementos y postres','Entrega','Pago y resumen'];
+const STEPS_COT = ['Cliente','Pastel','Sabor','Decoración','Complementos y postres','Fecha (opcional)','Resumen'];
 const stepsOf = () => state.mode==='cot'?STEPS_COT:STEPS;
 const HOURS = ['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00'];
 const PAY = {dep:{n:'Deja anticipo',cls:'p-dep'},full:{n:'Pagado completo',cls:'p-paid'},due:{n:'Paga al entregar',cls:'p-due'}};
@@ -377,7 +397,7 @@ const it = (n,p,extra) => Object.assign({id:'i'+(uid++),n,p,on:true},extra||{});
 const kgName = q => {const w=Math.floor(q/4),r=q%4; return (w?String(w)+(r?' ':''):'')+(r?['','1/4','1/2','3/4'][r]:'')+' kg';};
 const CLASICO = Array.from({length:40},(_,k)=>{const q=k+1,kg=q/4,p=q===1?180:q===2?290:q===3?390:480+(q-4)*110; return it(kgName(q),p,{r:q===1?'2 a 3 porciones':Math.round(kg*10)+' a '+Math.round(kg*12)+' porciones',kg});});
 let CAT = [
-  {key:'tipo',step:1,num:2,label:'Tipo de pastel',sel:'one',req:true,items:[it('Clásico',0),it('Chocoflan',0),it('Tres leches',0),it('Zanahoria',0)]},
+  {key:'tipo',step:1,num:2,label:'Tipo de pastel',sel:'one',req:true,items:[it('Clásico',0),it('Chocoflan',0),it('Tres leches',0),it('Zanahoria',0),it('Solo postres',0,{r:'Sin pastel, solo postres'})]},
   {key:'tamC',step:1,num:2,label:'Cantidad en kilos',sel:'one',ui:'select',req:true,base:true,baseLabel:'Pastel clásico',only:['Clásico'],items:CLASICO},
   {key:'tamCF',step:1,num:2,label:'Tamaño',sel:'one',req:true,base:true,baseLabel:'Chocoflan',only:['Chocoflan'],items:[it('Individual',70,{r:'1 porción'}),it('Mediano',380,{r:'8 a 10 porciones'}),it('Grande',620,{r:'14 a 16 porciones'})]},
   {key:'tamTL',step:1,num:2,label:'Tamaño',sel:'one',req:true,base:true,baseLabel:'Tres leches',only:['Tres leches'],items:[it('Individual',65,{r:'1 porción'}),it('Chico',280,{r:'6 a 8 porciones'}),it('Mediano',450,{r:'10 a 12 porciones'}),it('Grande',700,{r:'18 a 20 porciones'})]},
@@ -392,6 +412,14 @@ let CAT = [
   {key:'adorno',step:3,num:8,label:'Adornos',sel:'multi',max:11,items:[it('Topper de papel',60),it('Topper acrílico',120),it('Topper MDF',150),it('Impresión comestible de arroz',90),it('Impresión comestible de azúcar',110),it('Oblea',70),it('Flor natural',150),it('Flor artificial',90),it('Galletas',120),it('Figuras decorativas',150),it('Fruta natural',90)]},
   {key:'comp',step:4,num:9,label:'Complementos',sel:'qty',items:[it('Velas de número',25),it('Velas de figuras',35),it('Bengalas',15)]},
   {key:'caja',step:4,num:9,label:'Caja para pastel',sel:'one',req:true,items:[it('Sin caja',0),it('Con caja',40)]},
+  {key:'postres',step:4,num:10,label:'Postres',sel:'qty',items:[
+    it('Pan de elote',180,{r:'entero',g:'Pan de elote'}),
+    it('Cupcake de vainilla',30,{r:'c/u',g:'Cupcakes'}),it('Cupcake de chocolate',30,{r:'c/u',g:'Cupcakes'}),
+    it('Pay de queso',280,{r:'entero',g:'Pay'}),it('Pay de queso con Nutella',330,{r:'entero',g:'Pay'}),it('Pay de queso con zarzamora',310,{r:'entero',g:'Pay'}),it('Pay de nuez',340,{r:'entero',g:'Pay'}),
+    it('Gelatina mosaico',180,{r:'entera',g:'Gelatina'}),it('Gelatina de yoghurt',200,{r:'entera',g:'Gelatina'}),it('Gelatina Ferrero Rocher',260,{r:'entera',g:'Gelatina'}),
+    it('Cheesecake',380,{r:'entero',g:'Cheesecake'}),
+    it('Galleta rellena de fresa',22,{r:'c/u',g:'Galletas'}),it('Galleta rellena de durazno',22,{r:'c/u',g:'Galletas'}),it('Galleta rellena de Nutella',25,{r:'c/u',g:'Galletas'}),it('Galleta rellena de cajeta',22,{r:'c/u',g:'Galletas'}),it('Galleta sin relleno',12,{r:'c/u',g:'Galletas'}),
+    it('Brownie clásico',30,{r:'c/u',g:'Brownies'}),it('Brownie con queso',35,{r:'c/u',g:'Brownies'})]},
   {key:'envio',step:5,label:'Envío',sel:'one',req:true,items:[it('Recoge en tienda',0),it('Domicilio zona 1 (hasta 5 km)',50),it('Domicilio zona 2 (5 a 10 km)',90),it('Domicilio zona 3 (más de 10 km)',140)]}
 ];
 const catOf = k => CAT.find(c=>c.key===k);
@@ -407,9 +435,10 @@ let orders = [
   {folio:'PM-0145',cliente:'Escuela Primaria Juárez',fecha:plus(2),hora:'09:00',desc:'5 kg · Vainilla · Cajeta · Impresión comestible',total:1350,pay:'dep',pagado:700,estado:'Confirmado',entrega:'Domicilio'},
   {folio:'PM-0146',cliente:'Andrea López',fecha:plus(3),hora:'16:00',desc:'Boda · 3 pisos · Chocolate · Zarzamora · Flores naturales',total:3890,pay:'dep',pagado:1950,estado:'Confirmado',entrega:'Domicilio'},
   {folio:'PM-0147',cliente:'Jorge Medina',fecha:plus(3),hora:'18:00',desc:'Corazón · Vainilla · Fresa con queso · Chantilly',total:650,pay:'full',pagado:650,estado:'Confirmado',entrega:'Domicilio'},
+  {folio:'PM-0149',cliente:'Familia Torres',fecha:plus(1),hora:'10:00',desc:'Cumpleaños · Cupcake de chocolate × 12, Pay de queso con zarzamora × 1',total:670,pay:'full',pagado:670,estado:'Confirmado',entrega:'Recoger'},
   {folio:'PM-0148',cliente:'Carmen Vázquez',fecha:plus(4),hora:'13:00',desc:'2 kg · Zanahoria · Crema pastelera',total:560,pay:'due',pagado:0,estado:'Cotizado',entrega:'Recoger'}
 ];
-let nextFolio = 149;
+let nextFolio = 150;
 if(saved&&saved.orders){orders=saved.orders; CAT=saved.cat; nextFolio=saved.next; uid=saved.uid;}
 function save(){try{localStorage.setItem(STORE,JSON.stringify({orders,cat:CAT,next:nextFolio,uid,quotes,nextCot}));}catch(e){}}
 const state = {mode:'pedido', selCot:null, view:'agenda', day:TODAY, step:0, sel:null, catStep:'all', newCat:false, paper:80, tier:0};
@@ -417,7 +446,7 @@ const state = {mode:'pedido', selCot:null, view:'agenda', day:TODAY, step:0, sel
 const isTier = c => c.step>=1 && c.step<=3 && !['pisos','altura'].includes(c.key);
 const tipoOf = d => nameOf('tipo',d.tiers[0].sel.tipo);
 const kgOf = d => {const i=itemOf('tamC',d.tiers[0].sel.tamC); return tipoOf(d)==='Clásico'&&i?i.kg||0:0;};
-function vis(c,d){ d=d||draft; if(c.only&&!c.only.includes(tipoOf(d))) return false; if(c.minKg&&!(kgOf(d)>=c.minKg)) return false; if(c.onePiso&&pisosN(d)>1) return false; return true; }
+function vis(c,d){ d=d||draft; if(tipoOf(d)==='Solo postres'&&!['tipo','postres','comp','envio'].includes(c.key)) return false; if(c.only&&!c.only.includes(tipoOf(d))) return false; if(c.minKg&&!(kgOf(d)>=c.minKg)) return false; if(c.onePiso&&pisosN(d)>1) return false; return true; }
 const pisosN = d => {const c=catOf('pisos'); return c&&vis(c,d)?Math.max(1,parseInt(nameOf('pisos',d.sel.pisos))||1):1;};
 const baseCat = d => CAT.find(c=>c.base&&vis(c,d));
 const tamTxt = d => {const c=baseCat(d); return c?nameOf(c.key,d.tiers[0].sel[c.key]):'';};
@@ -439,7 +468,7 @@ function freshOrder(){
 let draft = freshOrder();
 /* ---------- Cotizaciones (solo precio, no ocupan agenda) ---------- */
 const idn=(k,n)=>{const c=catOf(k),i=c.items.find(x=>x.n===n);return i?i.id:c.items[0].id;};
-function descOf(d){const t=d.tiers[0].sel,p=pisosN(d);return [d.ocasion!=='Otra'?d.ocasion:'',tipoOf(d)+' '+tamTxt(d),p>1?p+' pisos':'',nameOf('pan',t.pan),vis(catOf('relleno'),d)?(t.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',t.cob)].filter(Boolean).join(' · ');}
+function descOf(d){if(SOLO(d)) return [d.ocasion!=='Otra'?d.ocasion:'',listOf(d.sel,'postres')||'Postres'].filter(Boolean).join(' · '); const t=d.tiers[0].sel,p=pisosN(d),np=listOf(d.sel,'postres');return [d.ocasion!=='Otra'?d.ocasion:'',tipoOf(d)+' '+tamTxt(d),p>1?p+' pisos':'',nameOf('pan',t.pan),vis(catOf('relleno'),d)?(t.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',t.cob),np?'+ '+np:''].filter(Boolean).join(' · ');}
 function makeQuote(d,folio,creada){return {folio,cliente:d.nombre,tel:d.tel,ocasion:d.ocasion,fecha:d.sinFecha?'':d.fecha,hora:d.sinFecha?'':d.hora,creada,vence:addDays(creada,d.vig),estado:'Pendiente',pedido:'',desc:descOf(d),total:totalOf(d),dep:Math.round(totalOf(d)*0.5),lines:quoteLines(d),spec:specRows(d),entregaTxt:nameOf('envio',d.sel.envio),notasCot:d.notasCot,draft:clone(d)};}
 function addDays(isoD,n){const x=new Date(isoD+'T12:00:00');x.setDate(x.getDate()+n);return iso(x);}
 function sampleQuotes(){
@@ -450,9 +479,12 @@ function sampleQuotes(){
   const c=freshOrder(); Object.assign(c,{nombre:'Ricardo Pérez',tel:'',sinFecha:true,ocasion:'Cumpleaños'}); c.sel.comp[idn('comp','Velas de número')]=2;
   Object.assign(c.tiers[0].sel,{tipo:idn('tipo','Chocoflan'),tamCF:idn('tamCF','Mediano'),pan:idn('pan','Chocolate'),cob:idn('cob','Cajeta')});
   const q1=makeQuote(a,'CT-0031',plus(-1)), q2=makeQuote(b,'CT-0032',plus(0)), q3=makeQuote(c,'CT-0030',plus(-9)); q3.estado='No aceptada';
-  return [q3,q1,q2];
+  const e=freshOrder(); Object.assign(e,{nombre:'Colegio Montessori',tel:'',sinFecha:false,ocasion:'Empresa o evento',fecha:plus(8),hora:'09:00'}); e.tiers[0].sel.tipo=idn('tipo','Solo postres');
+  e.sel.postres={}; e.sel.postres[idn('postres','Gelatina mosaico')]=3; e.sel.postres[idn('postres','Brownie con queso')]=20; e.sel.postres[idn('postres','Galleta rellena de Nutella')]=20;
+  const q4=makeQuote(e,'CT-0033',plus(0));
+  return [q3,q1,q2,q4];
 }
-let quotes = [], nextCot = 33;
+let quotes = [], nextCot = 34;
 const lbl = st => st==='Pendiente'?'Vigente':st;
 const cotState = q => q.estado==='Pendiente'&&q.vence<TODAY?'Vencida':q.estado;
 const COT_CLS = {'Pendiente':'p-dep','Vencida':'s','No aceptada':'s','Convertida en pedido':'p-paid'};
@@ -471,7 +503,7 @@ function cotSummary(d){
 function cotNoteHTML(q){
   return `<div class="note"><img src="${LOGO}" alt="Pastelería Meche"><div class="folio">COTIZACIÓN ${q.folio}</div>
     <h3>Cliente</h3><dl><dt>Nombre</dt><dd>${esc(q.cliente)}</dd><dt>Fecha tentativa</dt><dd>${q.fecha?fmtDate(q.fecha)+', '+q.hora:'Por definir'} · ${esc(q.entregaTxt)}</dd><dt>Elaborada</dt><dd>${fmtDate(q.creada)}</dd></dl>
-    <h3>Pastel</h3><dl>${rowsHTML(q.spec)}</dl>
+    <h3>${q.draft&&SOLO(q.draft)?'Postres':'Pastel'}</h3><dl>${rowsHTML(q.spec)}</dl>
     <h3>Precio</h3><div class="lines">${q.lines.map(l=>`<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join('')}</div>
     <div class="total"><span>Total</span><b>${money(q.total)}</b></div>
     <div class="lines" style="margin-top:8px"><div class="line"><span>Anticipo para apartar (50%)</span><span>${money(q.dep)}</span></div></div>
@@ -546,7 +578,7 @@ function quoteLines(d){
   if(d.lock&&d.lock.sig===sigOf(d)) return disc(clone(d.lock.lines));
   const L=[], t=d.tiers[0];
   CAT.filter(c=>c.step<=4&&vis(c,d)).forEach(c=>addCat(c,isTier(c)?t.sel[c.key]:d.sel[c.key],'',L));
-  if(isPers(d)&&+t.cobPrecio>0) L.push(['Cobertura personalizada',+t.cobPrecio]);
+  if(isPers(d)&&!SOLO(d)&&+t.cobPrecio>0) L.push(['Cobertura personalizada',+t.cobPrecio]);
   CAT.filter(c=>c.step>4&&vis(c,d)).forEach(c=>addCat(c,d.sel[c.key],'',L));
   return disc(L);
 }
@@ -578,13 +610,13 @@ function catBlock(c){
     body=`<div class="swatches">${items.map(i=>`<button class="sw" title="${esc(i.n)}" aria-label="${esc(i.n)}" data-color="${c.key}" data-val="${i.id}" aria-pressed="${s.includes(i.id)}" style="background:${i.c}"></button>`).join('')}</div>
       <p class="sub" style="margin-top:8px;font-size:14px">${s.map(id=>nameOf(c.key,id)).join(', ')||'Sin colores elegidos'}</p>`;
   } else if(c.sel==='qty'){
-    body=`<div class="opts">${items.map(i=>{const q=s[i.id]||0;return `<div class="qty ${q?'on':''}"><div><b>${esc(i.n)}</b><small>${money(i.p)} c/u</small></div><div class="ctl"><button data-qty="${c.key}" data-val="${i.id}" data-d="-1" aria-label="Quitar ${esc(i.n)}">−</button><span>${q}</span><button data-qty="${c.key}" data-val="${i.id}" data-d="1" aria-label="Agregar ${esc(i.n)}">+</button></div></div>`;}).join('')}</div>`;
+    body=`<div class="opts">${items.map((i,k)=>{const q=s[i.id]||0, gh=i.g&&(k===0||items[k-1].g!==i.g)?`<span class="qty-g">${esc(i.g)}</span>`:'';return gh+`<div class="qty ${q?'on':''}"><div><b>${esc(i.n)}</b><small>${money(i.p)} ${esc(i.r||'c/u')}</small></div><div class="ctl"><button data-qty="${c.key}" data-val="${i.id}" data-d="-1" aria-label="Quitar ${esc(i.n)}">−</button><span>${q}</span><button data-qty="${c.key}" data-val="${i.id}" data-d="1" aria-label="Agregar ${esc(i.n)}">+</button></div></div>`;}).join('')}</div>`;
   } else if(c.ui==='select'){
     const cur=itemOf(c.key,s);
     body=`<select data-pickselect="${c.key}" id="sel-${c.key}" style="max-width:420px">${items.map(i=>`<option value="${i.id}" ${s===i.id?'selected':''}>${esc(i.n)} · ${esc(i.r||'')} · ${money(i.p)}</option>`).join('')}</select>
       ${cur?`<p class="sub" style="margin-top:8px;font-size:14px">${esc(cur.n)}: ${esc(cur.r||'')} · ${money(cur.p)}</p>`:''}`;
   } else {
-    body=`<div class="opts">${items.map(i=>{const on=c.sel==='one'?s===i.id:s.includes(i.id);return `<button class="opt" data-pick="${c.key}" data-val="${i.id}" aria-pressed="${on}">${esc(i.n)}<small>${i.foto?'Precio según la foto':c.key==='tipo'?'Precio según el tamaño':i.p?(c.base?money(i.p):'+ '+money(i.p)):'Incluido'}${i.r?' · '+esc(i.r):''}</small></button>`;}).join('')}</div>`;
+    body=`<div class="opts">${items.map(i=>{const on=c.sel==='one'?s===i.id:s.includes(i.id);return `<button class="opt" data-pick="${c.key}" data-val="${i.id}" aria-pressed="${on}">${esc(i.n)}<small>${i.foto?'Precio según la foto':c.key==='tipo'?(i.r||'Precio según el tamaño'):i.p?(c.base?money(i.p):'+ '+money(i.p)):'Incluido'}${i.r?' · '+esc(i.r):''}</small></button>`;}).join('')}</div>`;
   }
   return `<div class="group"><span class="label">${lab}${lim}${req}</span>${body}</div>`;
 }
@@ -598,14 +630,15 @@ function missing(d){
   if(d.tel.replace(/\D/g,'').length<10) m.push('WhatsApp a 10 dígitos');
   const empty=s=>s==null||(Array.isArray(s)&&!s.length);
   CAT.filter(c=>c.req&&vis(c,d)).forEach(c=>{ if(empty(isTier(c)?d.tiers[0].sel[c.key]:d.sel[c.key])) m.push(c.label.toLowerCase()); });
-  if(isPers(d)&&!d.tiers[0].fotosCob.length&&!d.tiers[0].cobDetalle.trim()) m.push('foto o descripción de la cobertura personalizada');
+  if(isPers(d)&&!SOLO(d)&&!d.tiers[0].fotosCob.length&&!d.tiers[0].cobDetalle.trim()) m.push('foto o descripción de la cobertura personalizada');
+  if(SOLO(d)&&!nPostres(d)) m.push('al menos un postre');
   if(isHome(d)&&!d.dir.trim()) m.push('calle y número para la entrega');
   if(state.mode!=='cot'){ if(!d.fecha) m.push('fecha de entrega'); if(!HOURS.includes(d.hora)) m.push('hora de entrega'); if(!d.pay) m.push('forma de pago'); if(!d.recibo) m.push('tipo de recibo'); }
   return m;
 }
-const STEP_OF = {'WhatsApp a 10 dígitos':0,'calle y número para la entrega':0,'fecha de entrega':5,'hora de entrega':5,'forma de pago':6,'tipo de recibo':6,'foto o descripción de la cobertura personalizada':2};
+const STEP_OF = {'WhatsApp a 10 dígitos':0,'calle y número para la entrega':0,'fecha de entrega':5,'hora de entrega':5,'forma de pago':6,'tipo de recibo':6,'foto o descripción de la cobertura personalizada':2,'al menos un postre':4};
 const missingCot = d => missing(d).filter(x=>x!=='WhatsApp a 10 dígitos'&&x!=='calle y número para la entrega');
-const KNOWN=['tipo','tamC','tamCF','tamTL','tamZ','pisos','altura','forma','pan','relleno','cob','color','adorno','comp','caja','envio'];
+const KNOWN=['tipo','tamC','tamCF','tamTL','tamZ','pisos','altura','forma','pan','relleno','cob','color','adorno','comp','caja','envio','postres'];
 function listOf(obj,k){const s=obj[k]; if(s==null) return ''; if(Array.isArray(s)) return s.map(id=>nameOf(k,id)).join(', '); if(typeof s==='object') return Object.entries(s).filter(([,q])=>q>0).map(([id,q])=>nameOf(k,id)+' × '+q).join(', '); return nameOf(k,s);}
 function tierRows(t,d){
   d=d||draft; const r=[];
@@ -615,7 +648,7 @@ function tierRows(t,d){
     if(c.key==='cob'&&isPers(d)&&t.cobDetalle) v+=': '+t.cobDetalle;
     r.push([c.label,v]);
   });
-  if(tipoOf(d)!=='Clásico') r.splice(1,0,['Forma','La de su molde']);
+  if(tipoOf(d)!=='Clásico'&&!SOLO(d)) r.splice(1,0,['Forma','La de su molde']);
   if(t.tematica) r.push(['Temática',t.tematica]);
   if(t.mensaje) r.push(['Mensaje','“'+t.mensaje+'” · '+t.mensajeLugar.toLowerCase()+' · letra '+(t.mensajeColor==='Color diferente'?(t.mensajeColorOtro||'').toLowerCase():'igual al diseño')]);
   if(t.notasDeco) r.push(['Notas de diseño',t.notasDeco]);
@@ -630,7 +663,8 @@ function specRows(d){
   T.forEach(x=>r.push(x));
   if(n>1) for(let i=0;i<n;i++){const v=(d.pisosDiseno||{})[i]; if(v) r.push(['Piso '+(i+1)+(i===0?' (base)':''),v]);}
   const comp=listOf(d.sel,'comp'); if(comp) r.push(['Complementos',comp]);
-  const cj=catOf('caja'); if(cj&&d.sel.caja) r.push(['Caja',listOf(d.sel,'caja')]);
+  const cj=catOf('caja'); if(cj&&vis(cj,d)&&d.sel.caja) r.push(['Caja',listOf(d.sel,'caja')]);
+  const pv=listOf(d.sel,'postres'); if(pv) r.push(['Postres',pv]);
   CAT.filter(c=>!isTier(c)&&!KNOWN.includes(c.key)&&vis(c,d)).forEach(c=>{const v=listOf(d.sel,c.key); if(v) r.push([c.label,v]);});
   if(d.alergias) r.push(['Alergias',d.alergias]);
   return r;
@@ -661,11 +695,11 @@ function stepBody(){
         <div class="group">${inp('f-refs','refs','Referencias','Ej. Portón blanco, frente al parque')}</div>`:''}
       <div class="group"><label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted)"><input type="checkbox" id="f-aviso" data-check="aviso" ${d.aviso?'checked':''} style="margin-top:3px"> El cliente acepta el aviso de privacidad de la pastelería.</label></div>`; }
     case 1: return `<h2>El pastel</h2><p class="sub">Tipo, cantidad, pisos y forma.</p>${cats(1)}`;
-    case 2: { const pers=isPers(d); return `<h2>Sabor y cobertura</h2>${cats(2)}
+    case 2: { if(SOLO(d)) return soloNote('Sabor y cobertura'); const pers=isPers(d); return `<h2>Sabor y cobertura</h2>${cats(2)}
       ${pers?`<div class="group"><span class="label">Cobertura personalizada</span><label class="drop" for="f-fotocob">Agregar foto de referencia de la cobertura<br><small>Desde la galería o la cámara</small></label><input type="file" id="f-fotocob" accept="image/*" multiple hidden>
         ${t.fotosCob.length?`<div class="thumbs">${t.fotosCob.map((src,i)=>`<figure><img src="${src}" alt="Cobertura ${i+1}"><button data-delfotocob="${i}" aria-label="Quitar foto ${i+1}">✕</button></figure>`).join('')}</div>`:''}
         <div class="row2" style="margin-top:12px">${inpT('f-cobdet','cobDetalle','Descripción','Ej. Igual a la foto, en tonos lavanda')}<label class="field"><span class="label">Precio de la cobertura</span><input type="number" min="0" step="10" id="f-cobp" data-tf="cobPrecio" value="${t.cobPrecio||''}" placeholder="Se cotiza según la foto"></label></div></div>`:''}`; }
-    case 3: { const n=pisosN(d); return `<h2>Decoración</h2>${cats(3)}
+    case 3: { if(SOLO(d)) return soloNote('Decoración')+`<div class="group">${inp('f-alerg','alergias','Alergias o restricciones <small>· opcional</small>','Ej. Sin nuez')}</div>`; const n=pisosN(d); return `<h2>Decoración</h2>${cats(3)}
       <div class="group">${inp('f-alerg','alergias','Alergias o restricciones <small>· opcional</small>','Ej. Sin nuez')}</div>
       <div class="group row2">${inpT('f-tem','tematica','Temática','Ej. Unicornio, fútbol, floral')}${inpT('f-msg','mensaje','Mensaje en el pastel','Ej. Feliz cumpleaños Ana')}</div>
       <div class="group row2">${selT('f-mlugar','mensajeLugar','¿Dónde va el mensaje?',['Sobre el pastel','En el topper','En la base'])}${selT('f-mcolor','mensajeColor','Color del letrero',['Igual al diseño','Color diferente'])}</div>
@@ -674,7 +708,7 @@ function stepBody(){
       <div class="group"><span class="label">Fotos de referencia <small>· hasta 4</small></span><label class="drop" for="f-foto">Agregar fotos que trae el cliente<br><small>Desde la galería o la cámara de la tablet</small></label><input type="file" id="f-foto" accept="image/*" multiple hidden>
         ${t.fotos.length?`<div class="thumbs">${t.fotos.map((src,i)=>`<figure><img src="${src}" alt="Referencia ${i+1}"><button data-delfoto="${i}" aria-label="Quitar foto ${i+1}">✕</button></figure>`).join('')}</div>`:''}</div>
       <div class="group"><label class="field"><span class="label">Notas de diseño <small>· opcional</small></span><textarea id="f-ndeco-${state.tier}" data-tf="notasDeco" placeholder="Ej. Como la foto 1 pero en tonos lavanda">${esc(t.notasDeco)}</textarea></label></div>`; }
-    case 4: return `<h2>Complementos</h2><p class="sub">Lo que se suma al pastel.</p>${cats(4)||'<p class="sub">No hay complementos activos en el catálogo.</p>'}`;
+    case 4: return `<h2>${SOLO(d)?'Postres':'Complementos y postres'}</h2><p class="sub">${SOLO(d)?'Elige cuántos de cada uno.':'Lo que se suma al pastel, y postres para acompañar.'}</p>${SOLO(d)?catBlock(catOf('postres'))+catBlock(catOf('comp')):(cats(4)||'<p class="sub">No hay complementos activos en el catálogo.</p>')}`;
     case 5: { if(state.mode==='cot') return cotEntrega(d); const n=orders.filter(o=>o.fecha===d.fecha).length; return `<h2>Entrega</h2>
       <div class="group row2"><label class="field"><span class="label">Fecha</span><input type="date" id="f-fecha" data-f="fecha" value="${d.fecha}" min="${TODAY}"></label>${sel('f-hora','hora','Hora',HOURS.includes(d.hora)?HOURS:['Elige la hora',...HOURS])}</div>
       ${n>=CAPACITY?`<div class="warn">Ese día ya tiene ${n} pasteles, el máximo configurado. Confirma con producción antes de aceptarlo.</div>`:`<p class="sub" style="margin-top:8px;font-size:14px">${fmtDate(d.fecha)}: ${n} de ${CAPACITY} pasteles agendados.</p>`}
@@ -725,10 +759,30 @@ function renderNuevo(){
 }
 
 
+
+const SOLO = d => tipoOf(d)==='Solo postres';
+const nPostres = d => Object.values(d.sel.postres||{}).reduce((a,b)=>a+(+b||0),0);
+function treatArt(n){ const x=n.toLowerCase();
+  if(x.includes('cupcake')) return `<i class="t-cup"><b style="background:${x.includes('chocolate')?'#6B4330':'#F6B8C8'}"></b><u></u></i>`;
+  if(x.startsWith('pay')) return `<i class="t-pay" style="--top:${x.includes('nutella')?'#5A3420':x.includes('zarzamora')?'#5E2750':x.includes('nuez')?'#8B5A2B':'#F6E7B8'}"></i>`;
+  if(x.startsWith('gelatina')) return `<i class="t-gel" style="background:${x.includes('mosaico')?'radial-gradient(circle at 30% 40%,#F6B8C8 0 7px,transparent 8px),radial-gradient(circle at 66% 52%,#AEE3CF 0 7px,transparent 8px),radial-gradient(circle at 45% 76%,#F7DD72 0 6px,transparent 7px),#FFF6F0':x.includes('ferrero')?'radial-gradient(circle at 50% 20%,#D9B45A 0 6px,transparent 7px),linear-gradient(to bottom,#8A5A3C,#5A3420)':'linear-gradient(to bottom,#F6B8C8 0 30%,#FFF3F6 30%)'}"></i>`;
+  if(x.includes('cheesecake')) return '<i class="t-chz"></i>';
+  if(x.startsWith('galleta')) { const c=x.includes('fresa')?'#D9467C':x.includes('durazno')?'#F2A65A':x.includes('nutella')?'#5A3420':x.includes('cajeta')?'#C08443':''; return `<i class="t-cookie">${c?`<b style="background:${c}"></b>`:''}</i>`; }
+  if(x.startsWith('brownie')) return `<i class="t-brw ${x.includes('queso')?'q':''}"></i>`;
+  if(x.includes('elote')) return '<i class="t-elote"></i>';
+  return '<i class="t-def"></i>';
+}
+function treatsHTML(d){
+  const list=Object.entries(d.sel.postres||{}).filter(([,q])=>q>0).map(([id,q])=>[itemOf('postres',id),q]).filter(x=>x[0]);
+  const art=list.slice(0,9).map(([i,q])=>`<span class="tr" title="${esc(i.n)}"><em>${q>1?'× '+q:''}</em>${treatArt(i.n)}</span>`).join('');
+  return `<div class="cake" aria-hidden="true">${art?`<div class="treats">${art}</div>`:'<div class="treats-empty">Elige los postres en el paso 5</div>'}<div class="plate" style="width:380px"></div><div class="stem"></div><div class="foot"></div></div>`;
+}
+const soloNote = h => `<h2>${h}</h2><p class="sub">Este pedido es solo de postres, así que este paso no aplica. Los postres se eligen en el paso 5.</p>`;
 /* ---------- Dibujo del pastel ---------- */
 const CAKE_COB={'Betún de chocolate':'#6B4330','Moka':'#9A6B4A','Cajeta':'#C08443'};
 const SIZE_W={'Individual':110,'Chico':200,'Mediano':240,'Grande':310};
 function cakeHTML(d){
+  if(SOLO(d)) return treatsHTML(d);
   const t=d.tiers[0], ts=t.sel, tipo=tipoOf(d);
   const cols=(ts.color||[]).map(id=>(itemOf('color',id)||{}).c).filter(Boolean);
   const cobN=nameOf('cob',ts.cob);
@@ -778,7 +832,8 @@ function cakeHTML(d){
 function stageChips(d){
   const c=[], ts=d.tiers[0].sel;
   if(tipoOf(d)==='Clásico'){ c.push('Forma '+nameOf('forma',ts.forma).toLowerCase()); if(vis(catOf('altura'),d)) c.push('Altura '+nameOf('altura',d.sel.altura).toLowerCase()); }
-  const cj=nameOf('caja',d.sel.caja); if(cj==='Con caja') c.push('Con caja');
+  const cj=nameOf('caja',d.sel.caja); if(cj==='Con caja'&&vis(catOf('caja'),d)) c.push('Con caja');
+  const np=nPostres(d); if(np&&!SOLO(d)) c.push('+ '+np+' postre'+(np>1?'s':''));
   if(isHome(d)) c.push('A domicilio');
   return c.map(x=>`<span>${esc(x)}</span>`).join('');
 }
@@ -790,10 +845,10 @@ function stepSummary(i){
   const d=draft, ts=d.tiers[0].sel;
   switch(i){
     case 0: return d.nombre||'Falta el nombre';
-    case 1: return tipoOf(d)+' '+tamTxt(d)+(pisosN(d)>1?' · '+pisosN(d)+' pisos':'');
-    case 2: return [nameOf('pan',ts.pan),vis(catOf('relleno'),d)?(ts.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',ts.cob)].filter(Boolean).join(' · ');
-    case 3: { const a=(ts.adorno||[]).length; return ((ts.color||[]).map(id=>nameOf('color',id)).join(', ')||'Sin colores')+(a?' · '+a+' adorno'+(a>1?'s':''):''); }
-    case 4: return listOf(d.sel,'comp')||(nameOf('caja',d.sel.caja)==='Con caja'?'Con caja':'Sin complementos');
+    case 1: if(SOLO(d)) return 'Solo postres'; return tipoOf(d)+' '+tamTxt(d)+(pisosN(d)>1?' · '+pisosN(d)+' pisos':'');
+    case 2: if(SOLO(d)) return 'No aplica'; return [nameOf('pan',ts.pan),vis(catOf('relleno'),d)?(ts.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',ts.cob)].filter(Boolean).join(' · ');
+    case 3: { if(SOLO(d)) return d.alergias?'Alergias anotadas':'No aplica'; const a=(ts.adorno||[]).length; return ((ts.color||[]).map(id=>nameOf('color',id)).join(', ')||'Sin colores')+(a?' · '+a+' adorno'+(a>1?'s':''):''); }
+    case 4: { const np=nPostres(d), x=[listOf(d.sel,'comp'),np?np+' postre'+(np>1?'s':''):'',vis(catOf('caja'),d)&&nameOf('caja',d.sel.caja)==='Con caja'?'Con caja':''].filter(Boolean).join(' · '); return x||(SOLO(d)?'Falta elegir postres':'Sin complementos'); }
     case 5: return state.mode==='cot'?(d.sinFecha?'Sin fecha aún':fmtDate(d.fecha)):(d.fecha?fmtDate(d.fecha)+(HOURS.includes(d.hora)?', '+d.hora:''):'Falta la fecha');
     default: return money(totalOf(d));
   }
@@ -833,7 +888,7 @@ function renderAgenda(){
 function noteHTML(o){
   return `<div class="note"><img src="${LOGO}" alt="Pastelería Meche"><div class="folio">PEDIDO ${o.folio}</div>
     <h3>Cliente</h3><dl><dt>Nombre</dt><dd>${esc(o.cliente)}</dd><dt>Entrega</dt><dd>${fmtDate(o.fecha)}, ${o.hora} · ${esc(o.entregaTxt||o.entrega)}</dd>${o.dir?`<dt>Dirección</dt><dd>${esc(o.dir)}</dd>`:''}</dl>
-    <h3>Pastel</h3><dl>${rowsHTML(o.spec||[['Detalle',o.desc]])}</dl>
+    <h3>${(o.spec||[]).some(r=>r[0]==='Postres')&&!(o.spec||[]).some(r=>r[0]==='Pastel')?'Postres':'Pastel'}</h3><dl>${rowsHTML(o.spec||[['Detalle',o.desc]])}</dl>
     ${o.fotos&&o.fotos.length?`<h3>Referencias</h3><div class="thumbs">${o.fotos.map((s,i)=>`<img src="${s}" alt="Referencia ${i+1}">`).join('')}</div>`:''}
     ${o.lines?`<h3>Cotización</h3><div class="lines">${o.lines.map(l=>`<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join('')}</div>`:''}
     <div class="total"><span>Total</span><b>${money(o.total)}</b></div>
