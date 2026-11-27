@@ -479,8 +479,8 @@ function freshOrder(){
 let draft = freshOrder();
 /* ---------- Cotizaciones (solo precio, no ocupan agenda) ---------- */
 const idn=(k,n)=>{const c=catOf(k),i=c.items.find(x=>x.n===n);return i?i.id:c.items[0].id;};
-function descOf(d){if(SOLO(d)) return [d.ocasion!=='Otra'?d.ocasion:'',listOf(d.sel,'postres')||'Postres'].filter(Boolean).join(' · '); const t=d.tiers[0].sel,p=pisosN(d),np=listOf(d.sel,'postres');return [d.ocasion!=='Otra'?d.ocasion:'',tipoOf(d)+' '+tamTxt(d),p>1?p+' pisos':'',nameOf('pan',t.pan),vis(catOf('relleno'),d)?(t.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',t.cob),np?'+ '+np:''].filter(Boolean).join(' · ');}
-function makeQuote(d,folio,creada){return {folio,cliente:d.nombre,tel:d.tel,ocasion:d.ocasion,fecha:d.sinFecha?'':d.fecha,hora:d.sinFecha?'':d.hora,creada,vence:addDays(creada,d.vig),estado:'Pendiente',pedido:'',desc:descOf(d),total:totalOf(d),dep:Math.round(totalOf(d)*0.5),lines:quoteLines(d),spec:specRows(d),entregaTxt:nameOf('envio',d.sel.envio),notasCot:d.notasCot,draft:clone(d)};}
+function descOf(d){if(SOLO(d)) return listOf(d.sel,'postres')||'Postres'; const t=d.tiers[0].sel,p=pisosN(d),np=listOf(d.sel,'postres');return [d.ocasion!=='Otra'?d.ocasion:'',tipoOf(d)+' '+tamTxt(d),p>1?p+' pisos':'',nameOf('pan',t.pan),vis(catOf('relleno'),d)?(t.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',t.cob),np?'+ '+np:''].filter(Boolean).join(' · ');}
+function makeQuote(d,folio,creada){return {folio,cliente:d.nombre,tel:d.tel,ocasion:SOLO(d)?'':d.ocasion,fecha:d.sinFecha?'':d.fecha,hora:d.sinFecha?'':d.hora,creada,vence:addDays(creada,d.vig),estado:'Pendiente',pedido:'',desc:descOf(d),total:totalOf(d),dep:Math.round(totalOf(d)*0.5),lines:quoteLines(d),spec:specRows(d),entregaTxt:nameOf('envio',d.sel.envio),notasCot:d.notasCot,draft:clone(d)};}
 function addDays(isoD,n){const x=new Date(isoD+'T12:00:00');x.setDate(x.getDate()+n);return iso(x);}
 function sampleQuotes(){
   const a=freshOrder(); Object.assign(a,{nombre:'Valeria Castro',tel:'',sinFecha:false,ocasion:'XV años',fecha:plus(12),hora:'18:00'}); a.sel.pisos=idn('pisos','2 pisos');
@@ -499,7 +499,7 @@ let quotes = [], nextCot = 34;
 const lbl = st => st==='Pendiente'?'Vigente':st;
 const cotState = q => q.estado==='Pendiente'&&q.vence<TODAY?'Vencida':q.estado;
 const COT_CLS = {'Pendiente':'p-dep','Vencida':'s','No aceptada':'s','Convertida en pedido':'p-paid'};
-function cotWaText(q){return ['*Pastelería Meche*','Cotización '+q.folio,'Para: '+q.cliente,'Ocasión: '+q.ocasion,'Fecha tentativa: '+(q.fecha?fmtDate(q.fecha)+', '+q.hora:'por definir'),'',...q.lines.map(l=>'• '+l[0]+': '+money(l[1])),'','*Total: '+money(q.total)+'*','Para apartar la fecha: anticipo de '+money(q.dep)+' (50%)','Precios válidos hasta el '+fmtDate(q.vence).toLowerCase(),q.notasCot?'\n'+q.notasCot:'','','¡Gracias por cotizar con nosotros!'].join('\n');}
+function cotWaText(q){return ['*Pastelería Meche*','Cotización '+q.folio,'Para: '+q.cliente,...(q.ocasion?['Ocasión: '+q.ocasion]:[]),'Fecha tentativa: '+(q.fecha?fmtDate(q.fecha)+', '+q.hora:'por definir'),'',...q.lines.map(l=>'• '+l[0]+': '+money(l[1])),'','*Total: '+money(q.total)+'*','Para apartar la fecha: anticipo de '+money(q.dep)+' (50%)','Precios válidos hasta el '+fmtDate(q.vence).toLowerCase(),q.notasCot?'\n'+q.notasCot:'','','¡Gracias por cotizar con nosotros!'].join('\n');}
 function cotSummary(d){
   const m=missingCot(d);
   return `<h2>Resumen de la cotización</h2><p class="sub">Solo es precio: no aparta fecha ni ocupa lugar en la agenda.</p>
@@ -667,7 +667,7 @@ function tierRows(t,d){
   return r;
 }
 function specRows(d){
-  const r=[['Ocasión',d.ocasion]], T=tierRows(d.tiers[0],d), n=pisosN(d);
+  const r=SOLO(d)?[]:[['Ocasión',d.ocasion]], T=SOLO(d)?[]:tierRows(d.tiers[0],d), n=pisosN(d);
   if(T.length) r.push(T.shift());
   if(n>1) r.push(['Pisos',n+' pisos']);
   const ca=catOf('altura'); if(ca&&vis(ca,d)) r.push(['Altura',listOf(d.sel,'altura')]);
@@ -698,7 +698,7 @@ function stepBody(){
   switch(state.step){
     case 0: { const home=isHome(d), zones=catOf('envio').items.filter(i=>i.on&&!i.n.startsWith('Recoge')); return `<h2>1. Datos del cliente</h2><p class="sub">Solo lo necesario para contactarlo y entregar.</p>
       <div class="group row2">${inp('f-nombre','nombre','Nombre *','Ej. Mariana Torres')}${inp('f-tel','tel',state.mode==='cot'?'WhatsApp <small>· opcional</small>':'WhatsApp *','10 dígitos','tel')}</div>
-      <div class="group row2">${sel('f-ocasion','ocasion','Ocasión',['Cumpleaños','Boda','XV años','Bautizo','Primera comunión','Baby shower','Graduación','Aniversario','Día de las madres','Empresa o evento','Otra'])}<span></span></div>
+      ${SOLO(d)?'':`<div class="group row2">${sel('f-ocasion','ocasion','Ocasión',['Cumpleaños','Boda','XV años','Bautizo','Primera comunión','Baby shower','Graduación','Aniversario','Día de las madres','Empresa o evento','Otra'])}<span></span></div>`}
       <div class="group"><span class="label">¿Recoge en tienda o a domicilio?</span><div class="opts">
         <button class="opt" data-entrega="rec" aria-pressed="${!home}">Recoge en tienda<small>Sin costo</small></button>
         <button class="opt" data-entrega="dom" aria-pressed="${home}">A domicilio<small>Costo según la zona</small></button></div></div>
