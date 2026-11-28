@@ -240,6 +240,7 @@ textarea{min-height:70px;resize:vertical}
   body.pz #printzone{display:block!important}
   body.pz #printzone .receipt-wrap{background:#fff!important;padding:0!important;border-radius:0!important}
 }
+.ro-tab{width:100%;border-collapse:collapse;font-size:14px}.ro-tab td{padding:7px 0;border-top:1px solid var(--line);vertical-align:middle}.ro-tab tr:first-child td{border-top:0}.ro-tab td:last-child{text-align:right;font-weight:700;white-space:nowrap;padding-left:10px;font-variant-numeric:tabular-nums}.ro-tab small{color:var(--muted);font-weight:500}.ro-tab tr.off{opacity:.55}.ro-dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-2px;box-shadow:0 0 0 1px var(--line)}
 /* ===== Diseño elegido: Configurador visual ===== */
 :root{--lav:#C3D6FA;--lav-soft:#E3EBFC;--teal:#2F7894;--teal-strong:#1F5A70;--ink:#1E2B3A;--muted:#5F6D7E;--bg:#EEF2FC;--surface:#FFFFFF;--line:#E1E8F4;--on-teal:#FFFFFF;--soft:#F6F8FD;--stand:#9FB2D8;
   --ok:#2E8B57;--ok-bg:#E3F4EA;--warn:#A85F00;--warn-bg:#FDF0DF;--due:#7A4FB0;--due-bg:#F1E8F8;--display:'Quicksand','Manrope',system-ui,sans-serif;--body:'Manrope',system-ui,-apple-system,sans-serif}
@@ -1161,6 +1162,7 @@ function renderNota(){
 
 /* ---------- Catálogo (editor de la dueña) ---------- */
 function renderCatalogo(){
+  if(!esAdmin()) return renderCatalogoVer();
   const shown=CAT.filter(c=>state.catStep==='all'||String(c.step)===state.catStep);
   const total=CAT.reduce((s,c)=>s+c.items.length,0);
   return topbar()+`<div class="head"><div><h1>Catálogo y precios</h1><p class="sub">${CAT.length} categorías · ${total} opciones. Lo que cambies aquí aparece al momento en Nuevo pedido.</p></div>
@@ -1276,7 +1278,7 @@ async function pushTabla(t,arr,snap){
   if(del.length){ const {error}=await sb.from(t).delete().in('folio',del); if(error) throw error; del.forEach(f=>snap.delete(f)); }
 }
 async function pushCat(){
-  const j=catJSON(),h=H(j); if(h===NUBE.snapCat) return; const body=JSON.parse(j);
+  const j=catJSON(),h=H(j); if(h===NUBE.snapCat) return; if(!esAdmin()){ NUBE.snapCat=h; return; } const body=JSON.parse(j);
   NUBE.sent.set('ajustes',canon(body));
   const {error}=await sb.from('ajustes').upsert({clave:'catalogo',data:body}); if(error) throw error; NUBE.snapCat=h;
 }
@@ -1413,7 +1415,7 @@ async function colaCorrer(){
 }
 /* ---------- Mi marca ---------- */
 function panelNube(){
-  return NUBE.on?`<div class="panel"><h2>Cuenta</h2><p class="sub" style="font-size:14px">Sesión iniciada como <b>${esc(NUBE.user.email||'')}</b>.</p><p class="sub" style="font-size:13px;margin-top:6px">${esAdmin()?'Cuenta administradora: ve todo.':'Cuenta general: pedidos, cotizaciones y catálogo.'}</p><p class="sub" id="nube-est" style="font-size:13px;margin-top:6px">${estadoTxt()}</p><div class="installbar"><button class="btn ghost" data-logout>Cerrar sesión</button></div></div>`
+  return NUBE.on?`<div class="panel"><h2>Cuenta</h2><p class="sub" style="font-size:14px">Sesión iniciada como <b>${esc(NUBE.user.email||'')}</b>.</p><p class="sub" style="font-size:13px;margin-top:6px">${esAdmin()?'Cuenta administradora: ve todo.':'Cuenta general: agenda, nuevo pedido y cotizaciones.'}</p><p class="sub" id="nube-est" style="font-size:13px;margin-top:6px">${estadoTxt()}</p><div class="installbar"><button class="btn ghost" data-logout>Cerrar sesión</button></div></div>`
   :`<div class="panel"><h2>Cuenta</h2><p class="sub" style="font-size:14px">Entra con la cuenta de la pastelería para guardar los pedidos en línea y verlos en la tablet, el celular y la PC.</p><div class="installbar"><button class="btn" data-login>Entrar</button></div></div>`;
 }
 function panelImp(){
@@ -1442,10 +1444,17 @@ async function nubeInit(){
 /* ---------- Tipo de cuenta: administradora o general ---------- */
 const esAdmin=()=>!NUBE.on||((NUBE.user&&NUBE.user.app_metadata)||{}).rol==='admin';
 function aplicarRol(){
-  const a=esAdmin(), v=document.querySelector('.nav[data-go="ventas"]'), m=document.querySelector('.nav[data-go="marca"]');
-  if(v) v.hidden=!a;
+  const a=esAdmin(), m=document.querySelector('.nav[data-go="marca"]');
+  ['ventas','catalogo'].forEach(k=>{ const n=document.querySelector('.nav[data-go="'+k+'"]'); if(n) n.hidden=!a; });
   if(m){ const t=[...m.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(t) t.textContent=a?'Mi marca':'Este equipo'; }
-  if(!a&&state.view==='ventas') state.view='agenda';
+  if(!a&&(state.view==='ventas'||state.view==='catalogo')) state.view='agenda';
+}
+function renderCatalogoVer(){
+  const shown=CAT.filter(c=>state.catStep==='all'||String(c.step)===state.catStep);
+  return topbar()+`<div class="head"><div><h1>Catálogo y precios</h1><p class="sub">Solo consulta. Los precios los cambia la cuenta administradora.</p></div></div>
+  <div class="tabs"><button class="tab" data-catstep="all" aria-pressed="${state.catStep==='all'}">Todas</button>${STEPS.slice(1,6).map((s,i)=>`<button class="tab" data-catstep="${i+1}" aria-pressed="${state.catStep===String(i+1)}">${s}</button>`).join('')}</div>
+  <div class="cat-grid ed-grid">${shown.map(c=>`<div class="panel ed-cat"><div class="ed-head"><h2>${esc(c.label)}</h2><small>${STEPS[c.step]}</small></div>
+    <table class="ro-tab">${c.items.map(i=>`<tr class="${i.on?'':'off'}"><td>${c.sel==='color'?`<i class="ro-dot" style="background:${i.c}"></i>`:''}${esc(i.n)}${i.r?` <small>${esc(i.r)}</small>`:''}${i.on?'':' <small>· no disponible</small>'}</td><td>${c.sel==='color'?'':i.p?money(i.p):'Incluido'}</td></tr>`).join('')}</table></div>`).join('')}</div>`;
 }
 function renderEquipo(){
   return topbar()+`<div class="head"><div><h1>Este equipo</h1><p class="sub">Cuenta, impresión e instalación de la app en este equipo.</p></div></div>

@@ -10,3 +10,12 @@ set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"rol":"adm
 -- update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}'::jsonb) || '{"rol":"admin"}'::jsonb where email = 'correo@ejemplo.com';
 -- Para quitarle lo administradora:
 -- update auth.users set raw_app_meta_data = raw_app_meta_data - 'rol' where email = 'correo@ejemplo.com';
+
+-- 3) Candado en la base de datos: solo la cuenta administradora puede cambiar catálogo, capacidad y anticipo.
+drop policy if exists personal on public.ajustes;
+drop policy if exists ver on public.ajustes;
+drop policy if exists admin on public.ajustes;
+create policy ver on public.ajustes for select to authenticated using (true);
+create policy admin on public.ajustes for all to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'rol') = 'admin')
+  with check ((auth.jwt() -> 'app_metadata' ->> 'rol') = 'admin');
