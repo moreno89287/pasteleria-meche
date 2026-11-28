@@ -213,6 +213,8 @@ textarea{min-height:70px;resize:vertical}
 .cot-wrap{display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:22px;align-items:start}.cot-wrap>*{min-width:0}
 @media (max-width:1100px){.cot-wrap{grid-template-columns:1fr}}
 @media print{.cot-wrap{display:block!important}.cot-wrap .actions{display:none!important}.cot-wrap .note{border:0}}
+.aj-in{display:inline-flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}.aj-in input[type=number]{width:64px;padding:6px 8px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;text-align:right}
+.cat-grid td{vertical-align:middle}
 
 /* ===== Cuenta, nube e impresión ===== */
 .login{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:var(--bg);overflow:auto}
@@ -473,7 +475,7 @@ const STORE='meche-demo-v9';
 let saved=null; try{saved=JSON.parse(localStorage.getItem(STORE)||'null');}catch(e){}
 const DAYS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const CAPACITY = 5;
+let AJ = {cap:5, ant:50};
 const STEPS = ['Cliente','Pastel','Sabor','Decoración','Complementos y postres','Entrega','Pago y resumen'];
 const STEPS_COT = ['Cliente','Pastel','Sabor','Decoración','Complementos y postres','Fecha (opcional)','Resumen'];
 const stepsOf = () => state.mode==='cot'?STEPS_COT:STEPS;
@@ -569,7 +571,7 @@ let nextFolio = 150;
 })();
 
 const BASE_CAT=JSON.stringify(CAT);
-if(saved&&saved.orders){orders=saved.orders; CAT=saved.cat; nextFolio=saved.next; uid=saved.uid;}
+if(saved&&saved.orders){orders=saved.orders; CAT=saved.cat; nextFolio=saved.next; uid=saved.uid; if(saved.aj) AJ=Object.assign({cap:5,ant:50},saved.aj);}
 const state = {mode:'pedido', selCot:null, view:'agenda', day:TODAY, step:0, sel:null, catStep:'all', newCat:false, paper:80, tier:0};
 
 const isTier = c => c.step>=1 && c.step<=3 && !['pisos','altura'].includes(c.key);
@@ -592,13 +594,13 @@ function freshOrder(){
     sel:{pisos:firstId('pisos','1 piso'),altura:firstId('altura','Normal'),comp:{},caja:firstId('caja','Sin caja'),envio:firstId('envio','Recoge en tienda')},pisosDiseno:{},
     tiers:[freshTier()], alergias:'', colonia:'',
     fecha:plus(3),hora:'16:00',dir:'',refs:'',recibe:'',recibeTel:'',
-    vig:7,notasCot:'',soloPostres:false,postColors:[],postTexto:'',postNotas:'',fromCot:'',sinFecha:true,pay:'dep',pct:50,recibo:'ambos',metodo:'Efectivo',desc:0,descMotivo:'',notas:'',politica:true};
+    vig:7,notasCot:'',soloPostres:false,postColors:[],postTexto:'',postNotas:'',fromCot:'',sinFecha:true,pay:'dep',pct:AJ.ant,recibo:'ambos',metodo:'Efectivo',desc:0,descMotivo:'',notas:'',politica:true};
 }
 let draft = freshOrder();
 /* ---------- Cotizaciones (solo precio, no ocupan agenda) ---------- */
 const idn=(k,n)=>{const c=catOf(k),i=c.items.find(x=>x.n===n);return i?i.id:c.items[0].id;};
 function descOf(d){if(SOLO(d)) return listOf(d.sel,'postres')||'Postres'; const t=d.tiers[0].sel,p=pisosN(d),np=listOf(d.sel,'postres');return [d.ocasion!=='Otra'?d.ocasion:'',tipoOf(d)+' '+tamTxt(d),p>1?p+' pisos':'',nameOf('pan',t.pan),vis(catOf('relleno'),d)?(t.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',t.cob),np?'+ '+np:''].filter(Boolean).join(' · ');}
-function makeQuote(d,folio,creada){return {folio,cliente:d.nombre,tel:d.tel,ocasion:SOLO(d)?'':d.ocasion,fecha:d.sinFecha?'':d.fecha,hora:d.sinFecha?'':d.hora,creada,vence:addDays(creada,d.vig),estado:'Pendiente',pedido:'',desc:descOf(d),total:totalOf(d),dep:Math.round(totalOf(d)*0.5),lines:quoteLines(d),spec:specRows(d),entregaTxt:nameOf('envio',d.sel.envio),notasCot:d.notasCot,draft:clone(d)};}
+function makeQuote(d,folio,creada){return {folio,cliente:d.nombre,tel:d.tel,ocasion:SOLO(d)?'':d.ocasion,fecha:d.sinFecha?'':d.fecha,hora:d.sinFecha?'':d.hora,creada,vence:addDays(creada,d.vig),estado:'Pendiente',pedido:'',desc:descOf(d),total:totalOf(d),dep:Math.round(totalOf(d)*AJ.ant/100),ant:AJ.ant,lines:quoteLines(d),spec:specRows(d),entregaTxt:nameOf('envio',d.sel.envio),notasCot:d.notasCot,draft:clone(d)};}
 function addDays(isoD,n){const x=new Date(isoD+'T12:00:00');x.setDate(x.getDate()+n);return iso(x);}
 function sampleQuotes(){
   const a=freshOrder(); Object.assign(a,{nombre:'Valeria Castro',tel:'',sinFecha:false,ocasion:'XV años',fecha:plus(12),hora:'18:00'}); a.sel.pisos=idn('pisos','2 pisos');
@@ -617,7 +619,7 @@ let quotes = [], nextCot = 34;
 const lbl = st => st==='Pendiente'?'Vigente':st;
 const cotState = q => q.estado==='Pendiente'&&q.vence<TODAY?'Vencida':q.estado;
 const COT_CLS = {'Pendiente':'p-dep','Vencida':'s','No aceptada':'s','Convertida en pedido':'p-paid'};
-function cotWaText(q){return ['*Pastelería Meche*','Cotización '+q.folio,'Para: '+q.cliente,...(q.ocasion?['Ocasión: '+q.ocasion]:[]),'Fecha tentativa: '+(q.fecha?fmtDate(q.fecha)+', '+q.hora:'por definir'),'',...q.lines.map(l=>'• '+l[0]+': '+money(l[1])),'','*Total: '+money(q.total)+'*','Para apartar la fecha: anticipo de '+money(q.dep)+' (50%)','Precios válidos hasta el '+fmtDate(q.vence).toLowerCase(),q.notasCot?'\n'+q.notasCot:'','','¡Gracias por cotizar con nosotros!'].join('\n');}
+function cotWaText(q){return ['*Pastelería Meche*','Cotización '+q.folio,'Para: '+q.cliente,...(q.ocasion?['Ocasión: '+q.ocasion]:[]),'Fecha tentativa: '+(q.fecha?fmtDate(q.fecha)+', '+q.hora:'por definir'),'',...q.lines.map(l=>'• '+l[0]+': '+money(l[1])),'','*Total: '+money(q.total)+'*','Para apartar la fecha: anticipo de '+money(q.dep)+' ('+(q.ant||50)+'%)','Precios válidos hasta el '+fmtDate(q.vence).toLowerCase(),q.notasCot?'\n'+q.notasCot:'','','¡Gracias por cotizar con nosotros!'].join('\n');}
 function cotSummary(d){
   const m=missingCot(d);
   return `<h2>Resumen de la cotización</h2><p class="sub">Solo es precio: no aparta fecha ni ocupa lugar en la agenda.</p>
@@ -626,7 +628,7 @@ function cotSummary(d){
     <h3 class="review-h">Revisa la cotización</h3>
     <dl class="review"><dt>Cliente</dt><dd>${esc(d.nombre||'Falta')}${d.tel?' · '+esc(d.tel):''}</dd>${rowsHTML(specRows(d))}
       <dt>Fecha tentativa</dt><dd>${d.sinFecha?'Por definir':fmtDate(d.fecha)+', '+d.hora} · ${esc(nameOf('envio',d.sel.envio))}</dd>
-      <dt>Anticipo sugerido</dt><dd>${money(Math.round(totalOf(d)*0.5))} (50%) para apartar la fecha</dd></dl>
+      <dt>Anticipo sugerido</dt><dd>${money(Math.round(totalOf(d)*AJ.ant/100))} (${AJ.ant}%) para apartar la fecha</dd></dl>
     ${m.length?`<div class="missing">Falta: ${m.join(', ')}.</div>`:''}`;
 }
 function cotNoteHTML(q){
@@ -635,7 +637,7 @@ function cotNoteHTML(q){
     <h3>${q.draft&&SOLO(q.draft)?'Postres':'Pastel'}</h3><dl>${rowsHTML(q.spec)}</dl>
     <h3>Precio</h3><div class="lines">${q.lines.map(l=>`<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join('')}</div>
     <div class="total"><span>Total</span><b>${money(q.total)}</b></div>
-    <div class="lines" style="margin-top:8px"><div class="line"><span>Anticipo para apartar (50%)</span><span>${money(q.dep)}</span></div></div>
+    <div class="lines" style="margin-top:8px"><div class="line"><span>Anticipo para apartar (${q.ant||50}%)</span><span>${money(q.dep)}</span></div></div>
     ${q.notasCot?`<p style="margin:14px 0 0;font-size:14px">${esc(q.notasCot)}</p>`:''}
     <div class="policy">Precios válidos hasta el ${fmtDate(q.vence).toLowerCase()}. Esta cotización no aparta la fecha; se aparta al dejar el anticipo.</div></div>`;
 }
@@ -677,7 +679,7 @@ function cotEntrega(d){
       <button class="opt" data-sinfecha="1" aria-pressed="${d.sinFecha}">Aún no<small>Se define al hacer el pedido</small></button>
       <button class="opt" data-sinfecha="0" aria-pressed="${!d.sinFecha}">Fecha tentativa<small>Para revisar disponibilidad</small></button></div></div>
     ${d.sinFecha?'':`<div class="group row2"><label class="field"><span class="label">Fecha</span><input type="date" id="f-fecha" data-f="fecha" value="${d.fecha}" min="${TODAY}"></label>${sel('f-hora','hora','Hora aproximada',HOURS)}</div>
-      <p class="sub" style="margin-top:8px;font-size:14px">${fmtDate(d.fecha)}: ${orders.filter(o=>o.fecha===d.fecha).length} de ${CAPACITY} pasteles agendados. La cotización no aparta lugar.</p>`}
+      <p class="sub" style="margin-top:8px;font-size:14px">${fmtDate(d.fecha)}: ${orders.filter(o=>o.fecha===d.fecha).length} de ${AJ.cap} pasteles agendados. La cotización no aparta lugar.</p>`}
     ${CAT.filter(c=>c.step===5&&c.key!=='envio').map(catBlock).join('')}`;
 }
 function pendingBanner(){
@@ -845,7 +847,7 @@ function stepBody(){
     case 4: return `<h2>${SOLO(d)?'Postres':'Complementos y postres'}</h2><p class="sub">${SOLO(d)?'Elige cuántos de cada uno.':'Lo que se suma al pastel, y postres para acompañar.'}</p>${SOLO(d)?catBlock(catOf('postres'))+cupDesignHTML(d)+cajasHTML(d)+alergHTML()+catBlock(catOf('comp')):(cats(4)||'<p class="sub">No hay complementos activos en el catálogo.</p>')+cupDesignHTML(d)+cajasHTML(d)}`;
     case 5: { if(state.mode==='cot') return cotEntrega(d); const n=orders.filter(o=>o.fecha===d.fecha).length; return `<h2>Entrega</h2>
       <div class="group row2"><label class="field"><span class="label">Fecha</span><input type="date" id="f-fecha" data-f="fecha" value="${d.fecha}" min="${TODAY}"></label>${sel('f-hora','hora','Hora',HOURS.includes(d.hora)?HOURS:['Elige la hora',...HOURS])}</div>
-      ${n>=CAPACITY?`<div class="warn">Ese día ya tiene ${n} pasteles, el máximo configurado. Confirma con producción antes de aceptarlo.</div>`:`<p class="sub" style="margin-top:8px;font-size:14px">${fmtDate(d.fecha)}: ${n} de ${CAPACITY} pasteles agendados.</p>`}
+      ${n>=AJ.cap?`<div class="warn">Ese día ya tiene ${n} pasteles, el máximo configurado. Confirma con producción antes de aceptarlo.</div>`:`<p class="sub" style="margin-top:8px;font-size:14px">${fmtDate(d.fecha)}: ${n} de ${AJ.cap} pasteles agendados.</p>`}
       ${CAT.filter(c=>c.step===5&&c.key!=='envio').map(catBlock).join('')}
       <p class="sub" style="font-size:14px;margin-top:14px">${isHome(d)?'Envío a '+esc([d.dir,d.colonia].filter(Boolean).join(', ')||'la dirección del paso 1')+' · '+esc(nameOf('envio',d.sel.envio).replace('Domicilio ','')):'El cliente recoge en tienda.'} <button class="linkbtn" data-step="0">Cambiar</button></p>`; }
     case 6: { if(state.mode==='cot') return cotSummary(d); const tt=totalOf(d),m=missing(d); return `<h2>Pago y resumen</h2><p class="sub">El cliente elige cómo pagar.</p>
@@ -853,7 +855,7 @@ function stepBody(){
         <button class="opt" data-payopt="dep" aria-pressed="${d.pay==='dep'}">Deja anticipo<small>${d.pct}% hoy: ${money(depOf(d))}</small></button>
         <button class="opt" data-payopt="full" aria-pressed="${d.pay==='full'}">Paga completo hoy<small>${money(tt)}</small></button>
         <button class="opt" data-payopt="due" aria-pressed="${d.pay==='due'}">Paga al entregar<small>${money(tt)} el ${fmtDate(d.fecha).toLowerCase()}</small></button></div></div>
-      ${d.pay==='dep'?`<div class="group"><span class="label">Porcentaje de anticipo</span><div class="opts">${[30,50,70].map(p=>`<button class="opt" data-pct="${p}" aria-pressed="${d.pct===p}">${p}%<small>${money(Math.round(tt*p/100))}</small></button>`).join('')}</div></div>`:''}
+      ${d.pay==='dep'?`<div class="group"><span class="label">Porcentaje de anticipo</span><div class="opts">${[...new Set([30,50,70,AJ.ant])].sort((a,b)=>a-b).map(p=>`<button class="opt" data-pct="${p}" aria-pressed="${d.pct===p}">${p}%<small>${money(Math.round(tt*p/100))}</small></button>`).join('')}</div></div>`:''}
       <div class="group row2">${d.pay!=='due'?sel('f-met','metodo','Método',['Efectivo','Transferencia','Tarjeta']):'<span></span>'}<span></span></div>
       <div class="group row2"><label class="field"><span class="label">Descuento <small>· solo dueña</small></span><input type="number" min="0" step="10" id="f-desc" data-f="desc" data-num value="${d.desc||''}" placeholder="0"></label>${inp('f-dmot','descMotivo','Motivo del descuento','Ej. Cliente frecuente')}</div>
       <div class="group"><label class="field"><span class="label">Notas internas <small>· no salen en la nota del cliente</small></span><textarea id="f-notas" data-f="notas" placeholder="Ej. Confirmar color con foto el jueves">${esc(d.notas)}</textarea></label></div>
@@ -870,7 +872,7 @@ function stepBody(){
 }
 function quotePanel(){
   const d=draft,L=quoteLines(d),t=totalOf(d),dep=depOf(d);
-  const pay=state.mode==='cot'?`<div class="paynote p-dep">Anticipo para apartar (50%): ${money(Math.round(t*0.5))}</div>`:d.pay==='dep'?`<div class="paynote p-dep">Anticipo ${d.pct}%: ${money(dep)} · resta ${money(t-dep)}</div>`:!d.pay?`<div class="paynote p-due">Falta elegir forma de pago</div>`:d.pay==='full'?`<div class="paynote p-paid">Pagado completo</div>`:`<div class="paynote p-due">Cobrar ${money(t)} al entregar</div>`;
+  const pay=state.mode==='cot'?`<div class="paynote p-dep">Anticipo para apartar (${AJ.ant}%): ${money(Math.round(t*AJ.ant/100))}</div>`:d.pay==='dep'?`<div class="paynote p-dep">Anticipo ${d.pct}%: ${money(dep)} · resta ${money(t-dep)}</div>`:!d.pay?`<div class="paynote p-due">Falta elegir forma de pago</div>`:d.pay==='full'?`<div class="paynote p-paid">Pagado completo</div>`:`<div class="paynote p-due">Cobrar ${money(t)} al entregar</div>`;
   return `<aside class="card quote" aria-live="polite"><h2>${state.mode==='cot'?'Cotización':'Precio del pedido'}</h2>
     <div class="lines">${L.map(l=>`<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join('')}</div>
     <div class="total"><span>Total</span><b>${money(t)}</b></div>${pay}
@@ -1101,7 +1103,7 @@ function renderAgenda(){
   for(let i=1;i<=nd;i++) cells.push({iso:iso(new Date(y,m,i,12)),n:i});
   while(cells.length%7){const x=new Date(y,m,nd+(cells.length%7===0?0:1)+(cells.length-lead-nd),12); cells.push({iso:iso(x),n:x.getDate(),out:true});}
   const cal=cells.map(c=>{const os=orders.filter(o=>o.fecha===c.iso), n=os.length;
-    const cls=['cal-d',c.out?'out':'',c.iso<TODAY?'past':'',c.iso===TODAY?'today':'',n>=CAPACITY?'full':''].join(' ');
+    const cls=['cal-d',c.out?'out':'',c.iso<TODAY?'past':'',c.iso===TODAY?'today':'',n>=AJ.cap?'full':''].join(' ');
     return `<button class="${cls}" data-day="${c.iso}" aria-pressed="${c.iso===state.day}" aria-label="${fmtDate(c.iso)}: ${n} pasteles"><b>${c.n}</b><span class="ck">${os.map((o,k)=>`<i style="background:${CAKE_PAL[k%CAKE_PAL.length]}"></i>`).join('')}</span></button>`;}).join('');
   const day=orders.filter(o=>o.fecha===state.day).sort((a,c)=>a.hora.localeCompare(c.hora));
   const cobrar=day.reduce((s,o)=>s+(o.total-o.pagado),0);
@@ -1116,7 +1118,7 @@ function renderAgenda(){
     <div class="cal">${cal}</div></div>
     <aside class="drawer" aria-live="polite"><span class="wd">${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][dd.getDay()]}${state.day===TODAY?' · hoy':''}</span>
       <h2>${dd.getDate()} de ${MONTHS[dd.getMonth()]}</h2>
-      <div class="chips"><span class="pill s">${day.length} de ${CAPACITY} pasteles</span>${cobrar>0?`<span class="pill p-dep">Cobrar ${money(cobrar)}</span>`:''}</div>
+      <div class="chips"><span class="pill s">${day.length} de ${AJ.cap} pasteles</span>${cobrar>0?`<span class="pill p-dep">Cobrar ${money(cobrar)}</span>`:''}</div>
       ${day.length?day.map((o,k)=>`<button class="dw-order" data-open="${o.folio}"><span class="mc"><i style="width:30px;height:16px;background:${CAKE_PAL[k%CAKE_PAL.length]}"></i><i style="width:48px;height:22px;background:${CAKE_PAL[k%CAKE_PAL.length]}"></i></span><span style="min-width:0"><span class="hh">${o.hora}</span><strong>${esc(o.cliente)}</strong><small>${esc(o.desc)} · ${esc(o.entrega)}</small>${payPill(o)}</span></button>`).join(''):`<div class="empty">No hay entregas este día.<br>Toca <b>Nuevo pedido</b> para agendar uno.</div>`}
       <div class="dw-stats"><div class="stat"><span>Pedidos próximos 7 días</span><b>${wk.length}</b></div><div class="stat"><span>Por cobrar en 7 días</span><b>${money(wk.reduce((s,o)=>s+(o.total-o.pagado),0))}</b></div><div class="stat"><span>Cotizaciones vigentes</span><b>${quotes.filter(q=>cotState(q)==='Pendiente').length}</b></div></div>
     </aside></div>`;
@@ -1191,8 +1193,8 @@ function renderMarca(){
     <div class="panel"><h2>Datos del negocio</h2><table style="width:100%;font-size:14px">
       <tr><td style="color:var(--muted);padding:6px 0">Dirección web</td><td style="text-align:right;font-weight:700">meche.tuapp.mx</td></tr>
       <tr><td style="color:var(--muted);padding:6px 0">Prefijo de folio</td><td style="text-align:right;font-weight:700">PM</td></tr>
-      <tr><td style="color:var(--muted);padding:6px 0">Capacidad diaria</td><td style="text-align:right;font-weight:700">${CAPACITY} pasteles</td></tr>
-      <tr><td style="color:var(--muted);padding:6px 0">Anticipo sugerido</td><td style="text-align:right;font-weight:700">50%</td></tr></table></div>
+      <tr><td style="color:var(--muted);padding:6px 0">Capacidad diaria</td><td style="text-align:right"><label class="aj-in"><input type="number" min="1" max="99" inputmode="numeric" data-aj="cap" value="${AJ.cap}" aria-label="Capacidad diaria en pasteles"> pasteles</label></td></tr>
+      <tr><td style="color:var(--muted);padding:6px 0">Anticipo sugerido</td><td style="text-align:right"><label class="aj-in"><input type="number" min="0" max="100" step="5" inputmode="numeric" data-aj="ant" value="${AJ.ant}" aria-label="Anticipo sugerido en porcentaje"> %</label></td></tr></table></div>
     <div class="panel"><h2>La app en este equipo</h2><p class="sub" style="font-size:14px">${standalone()?'Ya está instalada en este equipo.':'Instálala en la tablet o el celular para abrirla desde la pantalla de inicio, como cualquier app.'}</p>
       <div class="installbar">${standalone()?'':'<button class="btn" data-install>Instalar app</button>'}${NUBE.on?'':'<button class="btn ghost" data-reset>Restablecer datos de ejemplo</button>'}</div>
       <p class="sub" style="margin-top:10px;font-size:13px">${NUBE.on?'Los pedidos se guardan en línea y se ven en todos los equipos.':'Demo: los pedidos que captures se guardan solo en este equipo.'}</p></div>${panelNube()}${panelImp()}
@@ -1211,7 +1213,7 @@ let sb=null;
 const H=s=>{let h=5381,i=s.length; while(i) h=(h*33)^s.charCodeAt(--i); return (h>>>0).toString(36)+'.'+s.length;};
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((a,kk)=>(a[kk]=x[kk],a),{}):x);
 const numOf=f=>+((String(f).match(/(\d+)$/)||[0,0])[1]);
-const catJSON=()=>JSON.stringify({cat:CAT,uid});
+const catJSON=()=>JSON.stringify({cat:CAT,uid,aj:AJ});
 function nubeNext(){ nextFolio=orders.reduce((m,o)=>Math.max(m,numOf(o.folio)),0)+1; nextCot=quotes.reduce((m,q)=>Math.max(m,numOf(q.folio)),0)+1; }
 function modoImp(){ const m=lsGet(IMP_K)||'aqui'; return m!=='aqui'&&!NUBE.on?'aqui':m; }
 function pendientes(){
@@ -1219,7 +1221,7 @@ function pendientes(){
   const [p,pd]=d(orders,NUBE.snapP),[q,qd]=d(quotes,NUBE.snapQ);
   return {p,pd,q,qd,cat:H(catJSON())!==NUBE.snapCat,n:p.length+pd.length+q.length+qd.length};
 }
-function guardarCache(){ if(!NUBE.on) return; lsSet(STORE_N,JSON.stringify({user:NUBE.user.id,orders,quotes,cat:CAT,uid,sp:[...NUBE.snapP],sq:[...NUBE.snapQ],sc:NUBE.snapCat})); }
+function guardarCache(){ if(!NUBE.on) return; lsSet(STORE_N,JSON.stringify({user:NUBE.user.id,orders,quotes,cat:CAT,uid,aj:AJ,sp:[...NUBE.snapP],sq:[...NUBE.snapQ],sc:NUBE.snapCat})); }
 function leerCache(id){ try{const c=JSON.parse(lsGet(STORE_N)||'null'); return c&&c.user===id?c:null;}catch(e){return null;} }
 function estadoTxt(){ return {ok:'Todo está guardado en línea.',sync:'Sincronizando…',offline:'Sin internet. Los cambios se guardan aquí y se suben solos al volver la conexión.',error:'No se pudo guardar en línea. Se vuelve a intentar solo.'}[NUBE.estado]||''; }
 function setEstado(s){ NUBE.estado=s; const e=document.getElementById('nube-est'); if(e) e.textContent=estadoTxt(); badge(); }
@@ -1241,7 +1243,7 @@ function softRender(){
 function save(){
   if(NUBE.on){ guardarCache(); nubeSync(); return; }
   if(NUBE.usado) return;
-  try{localStorage.setItem(STORE,JSON.stringify({orders,cat:CAT,next:nextFolio,uid,quotes,nextCot}));}catch(e){}
+  try{localStorage.setItem(STORE,JSON.stringify({orders,cat:CAT,next:nextFolio,uid,quotes,nextCot,aj:AJ}));}catch(e){}
 }
 async function nubeSync(){
   if(!NUBE.on||!NUBE.listo) return; if(NUBE.busy){NUBE.again=true; return;} NUBE.busy=true;
@@ -1305,7 +1307,7 @@ async function nubeCargar(){
   const [no,sp]=merge('pedidos',orders,P,pend.p,pend.pd), [nq,sq]=merge('cotizaciones',quotes,Q,pend.q,pend.qd);
   orders=no; quotes=nq; NUBE.snapP=sp; NUBE.snapQ=sq;
   if(A.data&&A.data.data&&A.data.data.cat){ const d=A.data.data;
-    if(!pend.cat){ CAT=d.cat; uid=Math.max(uid,d.uid||0); NUBE.snapCat=H(catJSON()); }
+    if(!pend.cat){ CAT=d.cat; uid=Math.max(uid,d.uid||0); if(d.aj) AJ=Object.assign({cap:5,ant:50},d.aj); NUBE.snapCat=H(catJSON()); }
     else NUBE.snapCat=H(JSON.stringify(d));
   } else NUBE.snapCat='';
   NUBE.listo=true; NUBE.ult=Date.now(); nubeNext(); guardarCache(); softRender(); setEstado('ok');
@@ -1315,7 +1317,7 @@ async function recargar(){ try{ await nubeCargar(); }catch(e){ console.warn('nub
 function remoto(t,p){
   if(!NUBE.listo) return;
   if(t==='ajustes'){ const r=p.new; if(!r||r.clave!=='catalogo'||!r.data) return; if(NUBE.sent.get('ajustes')===canon(r.data)) return;
-    CAT=r.data.cat; uid=Math.max(uid,r.data.uid||0); NUBE.snapCat=H(catJSON()); guardarCache(); softRender(); return; }
+    CAT=r.data.cat; uid=Math.max(uid,r.data.uid||0); if(r.data.aj) AJ=Object.assign({cap:5,ant:50},r.data.aj); NUBE.snapCat=H(catJSON()); guardarCache(); softRender(); return; }
   const arr=t==='pedidos'?orders:quotes, snap=t==='pedidos'?NUBE.snapP:NUBE.snapQ;
   if(p.eventType==='DELETE'){ const f=p.old&&p.old.folio; if(!f) return; const k=NUBE.kOf.get(t+f); const i=arr.findIndex(x=>x.folio===f&&(!k||x._k===k)); if(i>=0) arr.splice(i,1); snap.delete(f); NUBE.kOf.delete(t+f); }
   else { const r=p.new; if(!r||!r.folio) return;
@@ -1336,8 +1338,8 @@ function nubeEscuchar(){
 async function entrar(user){
   NUBE.on=true; NUBE.usado=true; NUBE.user=user; NUBE.listo=false; ocultarLogin();
   const c=leerCache(user.id);
-  if(c){ orders=c.orders||[]; quotes=c.quotes||[]; CAT=c.cat||JSON.parse(BASE_CAT); uid=Math.max(uid,c.uid||0); NUBE.snapP=new Map(c.sp||[]); NUBE.snapQ=new Map(c.sq||[]); NUBE.snapCat=c.sc||''; }
-  else { orders=[]; quotes=[]; CAT=JSON.parse(BASE_CAT); NUBE.snapP=new Map(); NUBE.snapQ=new Map(); NUBE.snapCat=''; }
+  if(c){ orders=c.orders||[]; quotes=c.quotes||[]; CAT=c.cat||JSON.parse(BASE_CAT); uid=Math.max(uid,c.uid||0); if(c.aj) AJ=c.aj; NUBE.snapP=new Map(c.sp||[]); NUBE.snapQ=new Map(c.sq||[]); NUBE.snapCat=c.sc||''; }
+  else { orders=[]; quotes=[]; CAT=JSON.parse(BASE_CAT); AJ={cap:5,ant:50}; NUBE.snapP=new Map(); NUBE.snapQ=new Map(); NUBE.snapCat=''; }
   draft=freshOrder(); state.step=0; state.tier=0; state.mode='pedido'; if(['nota','cotdet','nuevo'].includes(state.view)) state.view='agenda';
   nubeNext(); render(); badge();
   await recargar();
@@ -1528,6 +1530,8 @@ document.addEventListener('input',e=>{const t=e.target; if(t.dataset.pd!==undefi
 document.addEventListener('change',e=>{const t=e.target,D=t.dataset;
   if(D.f){ draft[D.f]=D.num!==undefined?Math.max(0,+t.value||0):t.value; if(D.f==='fecha'||D.f==='desc') render(); return; }
   if(D.pickselect){ setOne(catOf(D.pickselect),t.value); render(); return; }
+  if(D.aj){ const k=D.aj, v=Math.round(+t.value); const ok=k==='cap'?v>=1&&v<=99:v>=0&&v<=100; if(!ok){ t.value=AJ[k]; toast(k==='cap'?'La capacidad va de 1 a 99 pasteles':'El anticipo va de 0 a 100%'); return; }
+    AJ[k]=v; if(k==='ant'&&!draft.nombre) draft.pct=v; toast(k==='cap'?'Capacidad diaria: '+v+' pasteles':'Anticipo sugerido: '+v+'%'); return; }
   if(D.pd!==undefined) return;
   if(D.tf){ tierObj()[D.tf]=D.tf==='cobPrecio'?Math.max(0,+t.value||0):t.value; if(D.tf==='mensajeColor'||D.tf==='cobPrecio') render(); return; }
   if(t.id==='f-fotocob'&&t.files.length){ const T=tierObj(); const files=[...t.files].slice(0,4-T.fotosCob.length); let left=files.length; if(!left){toast('Máximo 4 fotos'); return;}
