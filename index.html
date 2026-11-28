@@ -1182,6 +1182,7 @@ function renderCatalogo(){
   <p class="sub" style="margin-top:16px;font-size:13px">La casilla apaga una opción sin borrarla (por ejemplo, fruta fuera de temporada). Los pedidos ya guardados conservan su precio.</p>`;
 }
 function renderMarca(){
+  if(!esAdmin()) return renderEquipo();
   return topbar()+`<div class="head"><div><h1>Mi marca</h1><p class="sub">Cada pastelería configura su propia imagen; la app, el ícono y las notas la usan.</p></div></div>
   <div class="cat-grid">
     <div class="panel"><h2>Logo e ícono</h2><div style="background:#fff;border-radius:14px;padding:12px;border:1px solid var(--line)"><img src="${LOGO}" alt="Logo de Pastelería Meche" style="width:100%;display:block"></div><p class="sub" style="margin-top:10px;font-size:13px">Aparece en la app instalada, en la nota y en los mensajes.</p></div>
@@ -1344,6 +1345,7 @@ async function entrar(user){
   nubeNext(); render(); badge();
   await recargar();
   nubeEscuchar();
+  try{ const r=await sb.auth.getUser(); if(r.data&&r.data.user){ NUBE.user=r.data.user; softRender(); } }catch(e){}
 }
 function mostrarLogin(){ const l=$('#login'); l.hidden=false; $('#lg-err').hidden=true; setTimeout(()=>{const e=$('#lg-email'); if(e&&!e.value) e.focus();},50); }
 function ocultarLogin(){ $('#login').hidden=true; }
@@ -1411,7 +1413,7 @@ async function colaCorrer(){
 }
 /* ---------- Mi marca ---------- */
 function panelNube(){
-  return NUBE.on?`<div class="panel"><h2>Cuenta</h2><p class="sub" style="font-size:14px">Sesión iniciada como <b>${esc(NUBE.user.email||'')}</b>.</p><p class="sub" id="nube-est" style="font-size:13px;margin-top:6px">${estadoTxt()}</p><div class="installbar"><button class="btn ghost" data-logout>Cerrar sesión</button></div></div>`
+  return NUBE.on?`<div class="panel"><h2>Cuenta</h2><p class="sub" style="font-size:14px">Sesión iniciada como <b>${esc(NUBE.user.email||'')}</b>.</p><p class="sub" style="font-size:13px;margin-top:6px">${esAdmin()?'Cuenta administradora: ve todo.':'Cuenta general: pedidos, cotizaciones y catálogo.'}</p><p class="sub" id="nube-est" style="font-size:13px;margin-top:6px">${estadoTxt()}</p><div class="installbar"><button class="btn ghost" data-logout>Cerrar sesión</button></div></div>`
   :`<div class="panel"><h2>Cuenta</h2><p class="sub" style="font-size:14px">Entra con la cuenta de la pastelería para guardar los pedidos en línea y verlos en la tablet, el celular y la PC.</p><div class="installbar"><button class="btn" data-login>Entrar</button></div></div>`;
 }
 function panelImp(){
@@ -1436,10 +1438,26 @@ async function nubeInit(){
   if(session) return entrar(session.user);
   if(lsGet(MODO_K)!=='demo') mostrarLogin();
 }
+
+/* ---------- Tipo de cuenta: administradora o general ---------- */
+const esAdmin=()=>!NUBE.on||((NUBE.user&&NUBE.user.app_metadata)||{}).rol==='admin';
+function aplicarRol(){
+  const a=esAdmin(), v=document.querySelector('.nav[data-go="ventas"]'), m=document.querySelector('.nav[data-go="marca"]');
+  if(v) v.hidden=!a;
+  if(m){ const t=[...m.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(t) t.textContent=a?'Mi marca':'Este equipo'; }
+  if(!a&&state.view==='ventas') state.view='agenda';
+}
+function renderEquipo(){
+  return topbar()+`<div class="head"><div><h1>Este equipo</h1><p class="sub">Cuenta, impresión e instalación de la app en este equipo.</p></div></div>
+  <div class="cat-grid">${panelNube()}${panelImp()}
+    <div class="panel"><h2>La app en este equipo</h2><p class="sub" style="font-size:14px">${standalone()?'Ya está instalada en este equipo.':'Instálala para abrirla desde la pantalla de inicio, como cualquier app.'}</p>
+      ${standalone()?'':'<div class="installbar"><button class="btn" data-install>Instalar app</button></div>'}</div></div>`;
+}
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(); window._bip=e;});
 function render(){
+  aplicarRol();
   const v=state.view;
   document.querySelectorAll('.nav').forEach(b=>b.setAttribute('aria-current',b.dataset.go===navOf(v)?'page':'false'));
   $('#main').innerHTML = v==='agenda'?renderAgenda():v==='nuevo'?renderNuevo():v==='nota'?renderNota():v==='catalogo'?renderCatalogo():v==='cotizacion'?renderCotList():v==='cotdet'?renderCotDet():v==='ventas'?renderVentas():renderMarca();
