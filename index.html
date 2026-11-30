@@ -237,6 +237,11 @@ textarea{min-height:70px;resize:vertical}
 @media print{
   .rc{width:auto!important;box-shadow:none!important;margin:0!important}
   .receipt{font-size:2.45mm!important;line-height:1.3!important;padding:0 0 5mm!important}
+  /* Ticket térmico: negro puro, letra gruesa, ancho de 48 mm imprimibles */
+  #printzone .rc{width:47mm!important;max-width:47mm!important;overflow:hidden!important;margin:0!important}
+  #printzone .receipt{font-family:Consolas,'Lucida Console','DejaVu Sans Mono',monospace!important;font-weight:700!important;color:#000!important;font-size:2.35mm!important;line-height:1.4!important;padding:1mm 0 6mm 0!important;-webkit-font-smoothing:none}
+  #printzone .rc.w80{width:72mm!important;max-width:72mm!important}
+  #printzone .rc-wm{width:70%!important;opacity:.17!important;filter:grayscale(1)!important}
   body.pz .app,body.pz .toast,body.pz #login,body.pz #nubebadge{display:none!important}
   body.pz #printzone{display:block!important}
   body.pz #printzone .receipt-wrap{background:#fff!important;padding:0!important;border-radius:0!important}
@@ -1144,7 +1149,7 @@ function receiptHTML(o){
   L.push(hr,pad('TOTAL',money(o.total)));
   if(o.pagado>0) L.push(pad('Pagado'+(o.metodo?' '+o.metodo.toLowerCase():''),money(o.pagado)));
   L.push(pad(o.total-o.pagado>0?'Saldo al entregar':'Saldo',money(o.total-o.pagado)),hr,ctr('No se aceptan cambios'),ctr('ni devoluciones'),ctr('¡Gracias por tu pedido!'));
-  return `<div class="receipt-wrap"><div class="rc" style="width:${w+4}ch"><img class="rc-wm" src="${TICKET_LOGO}" alt=""><pre class="receipt" aria-label="Vista previa del recibo">${esc(L.join('\n'))}</pre></div></div>`;
+  return `<div class="receipt-wrap"><div class="rc${w>40?" w80":""}" style="width:${w+4}ch"><img class="rc-wm" src="${TICKET_LOGO}" alt=""><pre class="receipt" aria-label="Vista previa del recibo">${esc(L.join('\n'))}</pre></div></div>`;
 }
 function renderNota(){
   const o=orders.find(x=>x.folio===state.sel);
@@ -1370,7 +1375,7 @@ async function salir(){
 function ticketPrueba(){
   const w=state.paper===58?32:48, c=t=>' '.repeat(Math.max(0,Math.floor((w-t.length)/2)))+t, hr='-'.repeat(w);
   const L=[c('PASTELERIA MECHE'),c('Prueba de impresion'),hr,c(new Date().toLocaleDateString('es-MX')+' '+new Date().toTimeString().slice(0,5)),'',c('Si puedes leer esto,'),c('la impresora esta lista.'),'',hr];
-  return `<div class="receipt-wrap"><div class="rc" style="width:${w+4}ch"><img class="rc-wm" src="${TICKET_LOGO}" alt=""><pre class="receipt">${esc(L.join('\n'))}</pre></div></div>`;
+  return `<div class="receipt-wrap"><div class="rc${w>40?" w80":""}" style="width:${w+4}ch"><img class="rc-wm" src="${TICKET_LOGO}" alt=""><pre class="receipt">${esc(L.join('\n'))}</pre></div></div>`;
 }
 function imprimirTicket(o,papel){ return new Promise(res=>{
   const prev=state.paper; state.paper=+papel===80?80:58;
