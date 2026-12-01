@@ -1465,8 +1465,11 @@ function imprimirTicket(o,papel){ return new Promise(res=>{
   const prev=state.paper; state.paper=+papel===80?80:58;
   const pz=document.getElementById('printzone'); pz.innerHTML=o==='prueba'?ticketPrueba():receiptHTML(o); state.paper=prev; pz.querySelectorAll('.rc-wm').forEach(i=>i.src=TICKET_WM);
   document.getElementById('pz-page').textContent='@page{margin:0}'; document.body.classList.add('pz');
-  const fin=()=>{ document.body.classList.remove('pz'); pz.innerHTML=''; document.getElementById('pz-page').textContent=''; res(); };
-  setTimeout(()=>{ try{ window.print(); }catch(e){} setTimeout(fin,400); },250);
+  // Se limpia hasta que Chrome termina de imprimir (afterprint). Si la ventana estaba en segundo plano,
+  // Chrome arma el ticket más tarde y antes salía en blanco.
+  let hecho=false; const fin=()=>{ if(hecho) return; hecho=true; window.removeEventListener('afterprint',fin); document.body.classList.remove('pz'); pz.innerHTML=''; document.getElementById('pz-page').textContent=''; res(); };
+  window.addEventListener('afterprint',fin);
+  setTimeout(()=>{ try{ window.print(); }catch(e){} setTimeout(fin,120000); },250);
 });}
 async function mandarPC(tipo,folio){
   const {error}=await sb.from('impresiones').insert({tipo,folio,papel:state.paper});
