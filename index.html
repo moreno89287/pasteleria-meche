@@ -216,6 +216,7 @@ textarea{min-height:70px;resize:vertical}
 @media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),select,textarea{font-size:16px!important}}
 .aj-in{display:inline-flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}.aj-in input[type=number]{width:64px;padding:6px 8px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;text-align:right}
 .cat-grid td{vertical-align:middle}
+.dl-panel{margin:0 0 14px}.dl-panel .tabs{flex-wrap:wrap;margin:8px 0}.dl-fechas{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}.dl-fechas label{display:grid;gap:4px;font-weight:700;font-size:14px;min-width:150px;flex:1}.dl-res{margin:8px 0 12px}.dl-acts{display:flex;gap:10px;flex-wrap:wrap}.dl-acts .btn[disabled]{opacity:.5}
 
 /* ===== Cuenta, nube e impresión ===== */
 .login{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:var(--bg);overflow:auto}
@@ -1121,8 +1122,8 @@ function renderAgenda(){
     <div class="cal-head"><h1>${MONTHS[m].charAt(0).toUpperCase()+MONTHS[m].slice(1)} ${y}</h1>
       <button class="round" data-moff="-1" aria-label="Mes anterior">‹</button><button class="round" data-moff="1" aria-label="Mes siguiente">›</button>
       ${state.mOff?'<button class="tab" data-moff="0">Hoy</button>':''}
-      <div class="acts"><button class="btn ghost" data-newcot>Cotizar</button><button class="btn" data-go="nuevo">+ Nuevo pedido</button></div></div>
-    <div class="cal-dow"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+      <div class="acts"><button class="btn ghost" data-dl aria-pressed="${!!state.dl}">Entregas PDF</button><button class="btn ghost" data-newcot>Cotizar</button><button class="btn" data-go="nuevo">+ Nuevo pedido</button></div></div>
+    ${state.dl?renderDL():''}<div class="cal-dow"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
     <div class="cal">${cal}</div></div>
     <aside class="drawer" aria-live="polite"><span class="wd">${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][dd.getDay()]}${state.day===TODAY?' · hoy':''}</span>
       <h2>${dd.getDate()} de ${MONTHS[dd.getMonth()]}</h2>
@@ -1130,6 +1131,88 @@ function renderAgenda(){
       ${day.length?day.map((o,k)=>`<button class="dw-order" data-open="${o.folio}"><span class="mc"><i style="width:30px;height:16px;background:${CAKE_PAL[k%CAKE_PAL.length]}"></i><i style="width:48px;height:22px;background:${CAKE_PAL[k%CAKE_PAL.length]}"></i></span><span style="min-width:0"><span class="hh">${o.hora}</span><strong>${esc(o.cliente)}</strong><small>${esc(o.desc)} · ${esc(o.entrega)}</small>${payPill(o)}</span></button>`).join(''):`<div class="empty">No hay entregas este día.<br>Toca <b>Nuevo pedido</b> para agendar uno.</div>`}
       <div class="dw-stats"><div class="stat"><span>Pedidos próximos 7 días</span><b>${wk.length}</b></div><div class="stat"><span>Por cobrar en 7 días</span><b>${money(wk.reduce((s,o)=>s+(o.total-o.pagado),0))}</b></div><div class="stat"><span>Cotizaciones vigentes</span><b>${quotes.filter(q=>cotState(q)==='Pendiente').length}</b></div></div>
     </aside></div>`;
+}
+
+
+/* ---------- Lista de entregas en PDF ---------- */
+const PDF_W=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,556,556,556,556,260,556,333,737,370,556,584,0,737,552,400,549,333,333,333,576,537,333,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,549,611,556,556,556,556,500,556,500], PDF_WB=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,556,556,556,556,280,556,333,737,370,556,584,0,737,552,400,549,333,333,333,576,556,333,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,549,611,611,611,611,611,556,611,556];
+function dlRango(){
+  const r=state.dlR||'sem', d=new Date(TODAY+'T12:00:00'), off=(d.getDay()+6)%7;
+  if(r==='sem') return [plus(-off),plus(6-off)];
+  if(r==='prox') return [plus(7-off),plus(13-off)];
+  if(r==='mes'){ const a=new Date(d.getFullYear(),d.getMonth(),1,12), b=new Date(d.getFullYear(),d.getMonth()+1,0,12); return [iso(a),iso(b)]; }
+  let a=state.dlA||plus(-off), b=state.dlB||plus(6-off); if(b<a){const t=a;a=b;b=t;} return [a,b];
+}
+const dlPedidos=(a,b)=>orders.filter(o=>o.fecha&&o.fecha>=a&&o.fecha<=b&&o.estado!=='Cancelado').sort((x,y)=>(x.fecha+(x.hora||'')).localeCompare(y.fecha+(y.hora||'')));
+function dlTitulo(a,b){ const da=new Date(a+'T12:00:00'), db=new Date(b+'T12:00:00');
+  return a===b?fmtDate(a):'Del '+DAYS[da.getDay()].toLowerCase()+' '+da.getDate()+(da.getMonth()!==db.getMonth()?' de '+MONTHS[da.getMonth()]:'')+' al '+DAYS[db.getDay()].toLowerCase()+' '+db.getDate()+' de '+MONTHS[db.getMonth()]+(da.getFullYear()!==db.getFullYear()?' de '+db.getFullYear():''); }
+function renderDL(){
+  const r=state.dlR||'sem', [a,b]=dlRango(), os=dlPedidos(a,b), cob=os.reduce((s,o)=>s+Math.max(0,o.total-o.pagado),0);
+  const t=(v,l)=>`<button class="tab" data-dlr="${v}" aria-pressed="${r===v}">${l}</button>`;
+  return `<div class="panel dl-panel"><h2>Lista de entregas en PDF</h2>
+    <div class="tabs">${t('sem','Esta semana')}${t('prox','Próxima semana')}${t('mes','Este mes')}${t('elegir','Elegir fechas')}</div>
+    ${r==='elegir'?`<div class="dl-fechas"><label>Desde<input type="date" data-dlf="dlA" value="${a}"></label><label>Hasta<input type="date" data-dlf="dlB" value="${b}"></label></div>`:''}
+    <p class="sub dl-res"><b>${dlTitulo(a,b)}</b> · ${os.length} pedido${os.length===1?'':'s'}${cob>0?' · por cobrar '+money(cob):''}</p>
+    <div class="dl-acts"><button class="btn" data-dlpdf ${os.length?'':'disabled'}>Descargar PDF</button><button class="btn ghost" data-dl>Cerrar</button></div></div>`;
+}
+function pdfTxt(s){ s=String(s==null?'':s).replace(/[\u2014\u2013]/g,'-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u2026/g,'...');
+  let o=''; for(const ch of s){ const c=ch.codePointAt(0); if(c===40||c===41||c===92) o+='\\'+ch; else if(c>=32&&c<127) o+=ch; else if(c>=160&&c<256) o+='\\'+c.toString(8).padStart(3,'0'); else o+='?'; } return o; }
+function pdfAncho(s,sz,bold){ const W=bold?PDF_WB:PDF_W; let w=0; for(const ch of String(s)){ const c=ch.codePointAt(0); w+=(c<256?W[c]:556)||556; } return w*sz/1000; }
+function pdfPartir(s,sz,max,bold){ const out=[]; for(const par of String(s||'').split('\n')){ let line=''; for(const w of par.split(/\s+/).filter(Boolean)){ const t=line?line+' '+w:w; if(pdfAncho(t,sz,bold)<=max||!line) line=t; else { out.push(line); line=w; } } out.push(line); } return out.filter((l,i)=>l||i===0); }
+function pdfEntregas(){
+  const [a,b]=dlRango(), os=dlPedidos(a,b); if(!os.length){ toast('No hay pedidos en esas fechas'); return; }
+  const PW=612, PH=792, M=36, pages=[]; let ops=null, y=0;
+  const col=[{k:'Hora',w:40},{k:'Folio',w:58},{k:'Cliente',w:112},{k:'Pedido',w:186},{k:'Entrega',w:88},{k:'Saldo',w:56,r:1}];
+  const nueva=()=>{ ops=[]; pages.push(ops); y=PH-M;
+    txt(M,y-12,'Pastelería Meche · Entregas',13,1,[.18,.47,.58]); txt(M,y-28,dlTitulo(a,b),10,0,[.3,.3,.3]); y-=40;
+    rect(M,y-16,PW-2*M,16,[.18,.47,.58]); let x=M; col.forEach(c=>{ txt(c.r?x+c.w-5-pdfAncho(c.k,8.5,1):x+5,y-11.5,c.k,8.5,1,[1,1,1]); x+=c.w; }); y-=16; };
+  const rgb=c=>c.map(v=>v.toFixed(3)).join(' ');
+  function txt(x,yy,s,sz,bold,c){ ops.push(`BT ${rgb(c||[0,0,0])} rg /F${bold?2:1} ${sz} Tf ${x.toFixed(2)} ${yy.toFixed(2)} Td (${pdfTxt(s)}) Tj ET`); }
+  function rect(x,yy,w,h,c){ ops.push(`${rgb(c)} rg ${x.toFixed(2)} ${yy.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`); }
+  function linea(yy){ ops.push(`0.85 0.85 0.85 RG 0.5 w ${M} ${yy.toFixed(2)} m ${PW-M} ${yy.toFixed(2)} l S`); }
+  nueva();
+  const dias={}; os.forEach(o=>(dias[o.fecha]=dias[o.fecha]||[]).push(o));
+  let totCob=0;
+  Object.keys(dias).forEach(f=>{
+    const lst=dias[f], cob=lst.reduce((s,o)=>s+Math.max(0,o.total-o.pagado),0); totCob+=cob;
+    if(y-22-30<M+20) nueva();
+    const d=new Date(f+'T12:00:00'), wd=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()];
+    rect(M,y-20,PW-2*M,20,[.93,.95,.995]); txt(M+5,y-14,wd+' '+d.getDate()+' de '+MONTHS[d.getMonth()],10.5,1,[.1,.1,.1]);
+    const res=lst.length+' pedido'+(lst.length===1?'':'s')+(cob>0?' · cobrar '+money(cob):''); txt(PW-M-5-pdfAncho(res,9,0),y-14,res,9,0,[.3,.3,.3]); y-=20;
+    lst.forEach(o=>{
+      const saldo=Math.max(0,o.total-o.pagado);
+      const cells=[
+        [[o.hora||'—',1]],
+        [[o.folio,1],[o.estado||'',0,1]],
+        [...pdfPartir(o.cliente,9,col[2].w-10,1).map(l=>[l,1]),...(o.tel?[[o.tel,0,1]]:[])],
+        pdfPartir(o.desc+(o.notas?'\nNota: '+o.notas:''),9,col[3].w-10,0).map(l=>[l,0]),
+        [[o.entrega||'',1],...(o.dir?pdfPartir(o.dir,8,col[4].w-10,0).map(l=>[l,0,1]):[])],
+        [[saldo>0?money(saldo):'Pagado',saldo>0?1:0,saldo>0?0:1]]];
+      const h=Math.max(...cells.map(c=>c.length))*11.5+9;
+      if(y-h<M+20){ nueva(); }
+      let x=M; cells.forEach((c,i)=>{ c.forEach((ln,j)=>{ const sz=ln[2]?8:9, s=ln[0]; const xx=col[i].r?x+col[i].w-5-pdfAncho(s,sz,ln[1]):x+5; txt(xx,y-13-j*11.5,s,sz,ln[1],ln[2]?[.42,.42,.42]:[0,0,0]); }); x+=col[i].w; });
+      y-=h; linea(y);
+    });
+  });
+  if(y-30<M+20) nueva();
+  const tot='Total: '+os.length+' pedido'+(os.length===1?'':'s')+(totCob>0?' · por cobrar '+money(totCob):''); txt(PW-M-pdfAncho(tot,10.5,1),y-20,tot,10.5,1,[.1,.1,.1]);
+  const hoy=new Date(), gen='Generado el '+hoy.toLocaleDateString('es-MX')+' '+hoy.toTimeString().slice(0,5);
+  pages.forEach((p,i)=>{ ops=p; txt(M,M-14,gen,7.5,0,[.5,.5,.5]); const pg='Página '+(i+1)+' de '+pages.length; txt(PW-M-pdfAncho(pg,7.5,0),M-14,pg,7.5,0,[.5,.5,.5]); });
+  // Armar el archivo PDF
+  const objs=[]; const add=s=>{objs.push(s); return objs.length;};
+  add('<< /Type /Catalog /Pages 2 0 R >>'); add('');
+  const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const kids=pages.map(p=>{ const st=p.join('\n'); const c=add(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);
+    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${c} 0 R >>`); });
+  objs[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  let out='%PDF-1.4\n'; const offs=[];
+  objs.forEach((o,i)=>{ offs.push(out.length); out+=`${i+1} 0 obj\n${o}\nendobj\n`; });
+  const xr=out.length; out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+  const blob=new Blob([out],{type:'application/pdf'}), nombre='entregas-'+a+(a===b?'':'-al-'+b)+'.pdf';
+  const el=document.createElement('a'); el.href=URL.createObjectURL(blob); el.download=nombre; document.body.appendChild(el); el.click(); setTimeout(()=>{URL.revokeObjectURL(el.href); el.remove();},4000);
+  toast('Descargando '+nombre);
+  return out;
 }
 
 /* ---------- Nota ---------- */
@@ -1501,6 +1584,9 @@ document.addEventListener('click',e=>{
   if(b.hasAttribute('data-vtable')){state.vTable=!state.vTable; render(); return;}
   if(b.hasAttribute('data-vall')){state.vAll=true; render(); return;}
   if(b.hasAttribute('data-vcsv')){ventasCSV(); return;}
+  if(b.hasAttribute('data-dl')){state.dl=!state.dl; render(); return;}
+  if(D.dlr){state.dlR=D.dlr; render(); return;}
+  if(b.hasAttribute('data-dlpdf')){pdfEntregas(); return;}
   if(D.moff!==undefined){state.mOff=+D.moff===0?0:(state.mOff||0)+(+D.moff); render(); return;}
   if(D.open){state.sel=D.open; go('nota'); return;}
   if(D.kind){draft.soloPostres=D.kind==='postres'; if(!visSteps(draft).includes(state.step)) state.step=draft.soloPostres?4:1; render(); return;}
@@ -1561,7 +1647,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('add-')){const k=e.target.id.replace(/^add-[npc]-/,''); const btn=document.querySelector(`[data-edadd="${k}"]`); if(btn){e.preventDefault(); btn.click();}} });
 document.addEventListener('input',e=>{const t=e.target; if(t.dataset.pd!==undefined){draft.pisosDiseno=draft.pisosDiseno||{}; draft.pisosDiseno[t.dataset.pd]=t.value; return;} if(t.dataset.tf){tierObj()[t.dataset.tf]=t.dataset.tf==='cobPrecio'?Math.max(0,+t.value||0):t.value; if(t.dataset.tf==='cobPrecio') refreshQuote(); if(t.dataset.tf==='mensaje'||t.dataset.tf==='tematica') refreshCake(); return;} const f=t.dataset.f; if(!f) return; draft[f]=t.hasAttribute('data-num')?Math.max(0,+t.value||0):t.value; if(f==='desc'||f==='descMotivo') refreshQuote(); });
-document.addEventListener('change',e=>{const t=e.target,D=t.dataset;
+document.addEventListener('change',e=>{const t=e.target,D=t.dataset; if(D.dlf){state[D.dlf]=t.value; render(); return;}
   if(D.f){ draft[D.f]=D.num!==undefined?Math.max(0,+t.value||0):t.value; if(D.f==='fecha'||D.f==='desc') render(); return; }
   if(D.pickselect){ setOne(catOf(D.pickselect),t.value); render(); return; }
   if(D.aj){ const k=D.aj, v=Math.round(+t.value); const ok=k==='cap'?v>=1&&v<=99:v>=0&&v<=100; if(!ok){ t.value=AJ[k]; toast(k==='cap'?'La capacidad va de 1 a 99 pasteles':'El anticipo va de 0 a 100%'); return; }
