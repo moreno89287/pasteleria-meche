@@ -497,6 +497,9 @@ const it = (n,p,extra) => Object.assign({id:'i'+(uid++),n,p,on:true},extra||{});
 /* Catálogo de ejemplo: la dueña lo edita en la pantalla Catálogo */
 const kgName = q => {const w=Math.floor(q/4),r=q%4; return (w?String(w)+(r?' ':''):'')+(r?['','1/4','1/2','3/4'][r]:'')+' kg';};
 const CLASICO = Array.from({length:40},(_,k)=>{const q=k+1,kg=q/4,p=q===1?180:q===2?290:q===3?390:480+(q-4)*110; return it(kgName(q),p,{r:q===1?'2 a 3 porciones':Math.round(kg*10)+' a '+Math.round(kg*12)+' porciones',kg});});
+/* Tarta vasca (agregada 2026-12): ids fijos para que todos los equipos la agreguen igual al catálogo ya guardado */
+const TARTA_VASCA = () => [['tv1','Tarta vasca individual · guayaba con leche dulce',75,'c/u'],['tv2','Tarta vasca individual · plátano con Nutella',80,'c/u'],['tv3','Tarta vasca grande · guayaba con leche dulce',480,'entera'],['tv4','Tarta vasca grande · plátano con Nutella',520,'entera']].map(([id,n,p,r])=>({id,n,p,on:true,r,g:'Tarta vasca'}));
+function migrarCat(){ const c=CAT&&CAT.find(x=>x.key==='postres'); if(!c) return; const tv=TARTA_VASCA().filter(t=>!c.items.some(i=>i.id===t.id)); if(tv.length) c.items.push(...tv); }
 let CAT = [
   {key:'tipo',step:1,num:2,label:'Tipo de pastel',sel:'one',req:true,items:[it('Clásico',0),it('Chocoflan',0),it('Tres leches',0),it('Zanahoria',0)]},
   {key:'tamC',step:1,num:2,label:'Cantidad en kilos',sel:'one',ui:'select',req:true,base:true,baseLabel:'Pastel clásico',only:['Clásico'],items:CLASICO},
@@ -520,7 +523,8 @@ let CAT = [
     it('Gelatina mosaico',180,{r:'entera',g:'Gelatina'}),it('Gelatina de yoghurt',200,{r:'entera',g:'Gelatina'}),it('Gelatina Ferrero Rocher',260,{r:'entera',g:'Gelatina'}),
     it('Cheesecake',380,{r:'entero',g:'Cheesecake'}),
     it('Caja de galletas (12 pz)',240,{r:'por caja',g:'Galletas',caja:true}),
-    it('Brownie clásico · 6 pz',170,{r:'paquete',g:'Brownies'}),it('Brownie clásico · 12 pz',320,{r:'paquete',g:'Brownies'}),it('Brownie con queso · 6 pz',200,{r:'paquete',g:'Brownies'}),it('Brownie con queso · 12 pz',380,{r:'paquete',g:'Brownies'})]},
+    it('Brownie clásico · 6 pz',170,{r:'paquete',g:'Brownies'}),it('Brownie clásico · 12 pz',320,{r:'paquete',g:'Brownies'}),it('Brownie con queso · 6 pz',200,{r:'paquete',g:'Brownies'}),it('Brownie con queso · 12 pz',380,{r:'paquete',g:'Brownies'}),
+    ...TARTA_VASCA()]},
   {key:'cupdeco',step:4,label:'Extras para cupcakes',sel:'multi',max:8,items:[it('Topper',8),it('Chispas de chocolate',3),it('Chispas de colores',3),it('Dip de chocolate',6),it('Perlas comestibles',4)]},
   {key:'envio',step:5,label:'Envío',sel:'one',req:true,items:[it('Recoge en tienda',0),it('Domicilio zona 1 (hasta 5 km)',50),it('Domicilio zona 2 (5 a 10 km)',90),it('Domicilio zona 3 (más de 10 km)',140)]}
 ];
@@ -580,7 +584,7 @@ let nextFolio = 150;
 })();
 
 const BASE_CAT=JSON.stringify(CAT);
-if(saved&&saved.orders){orders=saved.orders; CAT=saved.cat; nextFolio=saved.next; uid=saved.uid; if(saved.aj) AJ=Object.assign({cap:5,ant:50},saved.aj);}
+if(saved&&saved.orders){orders=saved.orders; CAT=saved.cat; nextFolio=saved.next; uid=saved.uid; if(saved.aj) AJ=Object.assign({cap:5,ant:50},saved.aj); migrarCat();}
 const state = {mode:'pedido', selCot:null, view:'agenda', day:TODAY, step:0, sel:null, catStep:'all', newCat:false, paper:80, tier:0};
 
 const isTier = c => c.step>=1 && c.step<=3 && !['pisos','altura'].includes(c.key);
@@ -939,6 +943,7 @@ function treatArt(n,cols,ex){ const x=n.toLowerCase(); cols=cols||[]; ex=(ex||[]
   if(x.startsWith('pay')) return `<i class="t-pay" style="--top:${x.includes('nutella')?'#5A3420':x.includes('zarzamora')?'#5E2750':x.includes('nuez')?'#8B5A2B':'#F6E7B8'}"></i>`;
   if(x.startsWith('gelatina')) return `<i class="t-gel" style="background:${x.includes('mosaico')?'radial-gradient(circle at 30% 40%,#F6B8C8 0 7px,transparent 8px),radial-gradient(circle at 66% 52%,#AEE3CF 0 7px,transparent 8px),radial-gradient(circle at 45% 76%,#F7DD72 0 6px,transparent 7px),#FFF6F0':x.includes('ferrero')?'radial-gradient(circle at 50% 20%,#D9B45A 0 6px,transparent 7px),linear-gradient(to bottom,#8A5A3C,#5A3420)':'linear-gradient(to bottom,#F6B8C8 0 30%,#FFF3F6 30%)'}"></i>`;
   if(x.includes('cheesecake')) return '<i class="t-chz"></i>';
+  if(x.startsWith('tarta vasca')) return '<i class="t-chz" style="background:linear-gradient(to bottom,#3B2416 0 9px,#F4DDA8 9px 34px,#C9955C 34px)"></i>';
   if(x.includes('caja de galletas')) return '<i class="t-box"><b></b><b></b><b></b></i>';
   if(x.startsWith('galleta')) { const c=x.includes('fresa')?'#D9467C':x.includes('durazno')?'#F2A65A':x.includes('nutella')?'#5A3420':x.includes('cajeta')?'#C08443':''; return `<i class="t-cookie">${c?`<b style="background:${c}"></b>`:''}</i>`; }
   if(x.startsWith('brownie')) return `<i class="t-brw ${x.includes('queso')?'q':''}"></i>`;
@@ -1400,7 +1405,7 @@ async function nubeCargar(){
   const [no,sp]=merge('pedidos',orders,P,pend.p,pend.pd), [nq,sq]=merge('cotizaciones',quotes,Q,pend.q,pend.qd);
   orders=no; quotes=nq; NUBE.snapP=sp; NUBE.snapQ=sq;
   if(A.data&&A.data.data&&A.data.data.cat){ const d=A.data.data;
-    if(!pend.cat){ CAT=d.cat; uid=Math.max(uid,d.uid||0); if(d.aj) AJ=Object.assign({cap:5,ant:50},d.aj); NUBE.snapCat=H(catJSON()); }
+    if(!pend.cat){ CAT=d.cat; uid=Math.max(uid,d.uid||0); if(d.aj) AJ=Object.assign({cap:5,ant:50},d.aj); NUBE.snapCat=H(catJSON()); migrarCat(); }
     else NUBE.snapCat=H(JSON.stringify(d));
   } else NUBE.snapCat='';
   NUBE.listo=true; NUBE.ult=Date.now(); nubeNext(); guardarCache(); softRender(); setEstado('ok');
@@ -1410,7 +1415,7 @@ async function recargar(){ try{ await nubeCargar(); }catch(e){ console.warn('nub
 function remoto(t,p){
   if(!NUBE.listo) return;
   if(t==='ajustes'){ const r=p.new; if(!r||r.clave!=='catalogo'||!r.data) return; if(NUBE.sent.get('ajustes')===canon(r.data)) return;
-    CAT=r.data.cat; uid=Math.max(uid,r.data.uid||0); if(r.data.aj) AJ=Object.assign({cap:5,ant:50},r.data.aj); NUBE.snapCat=H(catJSON()); guardarCache(); softRender(); return; }
+    CAT=r.data.cat; uid=Math.max(uid,r.data.uid||0); if(r.data.aj) AJ=Object.assign({cap:5,ant:50},r.data.aj); NUBE.snapCat=H(catJSON()); migrarCat(); guardarCache(); softRender(); return; }
   const arr=t==='pedidos'?orders:quotes, snap=t==='pedidos'?NUBE.snapP:NUBE.snapQ;
   if(p.eventType==='DELETE'){ const f=p.old&&p.old.folio; if(!f) return; const k=NUBE.kOf.get(t+f); const i=arr.findIndex(x=>x.folio===f&&(!k||x._k===k)); if(i>=0) arr.splice(i,1); snap.delete(f); NUBE.kOf.delete(t+f); }
   else { const r=p.new; if(!r||!r.folio) return;
@@ -1431,7 +1436,7 @@ function nubeEscuchar(){
 async function entrar(user){
   NUBE.on=true; NUBE.usado=true; NUBE.user=user; NUBE.listo=false; ocultarLogin();
   const c=leerCache(user.id);
-  if(c){ orders=c.orders||[]; quotes=c.quotes||[]; CAT=c.cat||JSON.parse(BASE_CAT); uid=Math.max(uid,c.uid||0); if(c.aj) AJ=c.aj; NUBE.snapP=new Map(c.sp||[]); NUBE.snapQ=new Map(c.sq||[]); NUBE.snapCat=c.sc||''; }
+  if(c){ orders=c.orders||[]; quotes=c.quotes||[]; CAT=c.cat||JSON.parse(BASE_CAT); migrarCat(); uid=Math.max(uid,c.uid||0); if(c.aj) AJ=c.aj; NUBE.snapP=new Map(c.sp||[]); NUBE.snapQ=new Map(c.sq||[]); NUBE.snapCat=c.sc||''; }
   else { orders=[]; quotes=[]; CAT=JSON.parse(BASE_CAT); AJ={cap:5,ant:50}; NUBE.snapP=new Map(); NUBE.snapQ=new Map(); NUBE.snapCat=''; }
   draft=freshOrder(); state.step=0; state.tier=0; state.mode='pedido'; if(['nota','cotdet','nuevo'].includes(state.view)) state.view='agenda';
   nubeNext(); render(); badge();
