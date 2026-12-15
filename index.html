@@ -497,14 +497,13 @@ const it = (n,p,extra) => Object.assign({id:'i'+(uid++),n,p,on:true},extra||{});
 /* Catálogo de ejemplo: la dueña lo edita en la pantalla Catálogo */
 const kgName = q => {const w=Math.floor(q/4),r=q%4; return (w?String(w)+(r?' ':''):'')+(r?['','1/4','1/2','3/4'][r]:'')+' kg';};
 const CLASICO = Array.from({length:40},(_,k)=>{const q=k+1,kg=q/4,p=q===1?180:q===2?290:q===3?390:480+(q-4)*110; return it(kgName(q),p,{r:q===1?'2 a 3 porciones':Math.round(kg*10)+' a '+Math.round(kg*12)+' porciones',kg});});
-/* Tarta vasca (2026-12-15): solo individual, $60 c/u. Ids fijos para que todos los equipos la ajusten igual al catálogo ya guardado */
-const TARTA_VASCA = () => [['tv1','Tarta vasca individual · guayaba'],['tv2','Tarta vasca individual · plátano con Nutella'],['tv5','Tarta vasca individual · plátano sin Nutella']].map(([id,n])=>({id,n,p:60,on:true,r:'c/u',g:'Tarta vasca'}));
+/* Tarta vasca (2026-12-15): individual a $60 c/u (guayaba, plátano con/sin Nutella) + grandes. Ids fijos para que todos los equipos ajusten igual el catálogo ya guardado */
+const TARTA_VASCA = () => [['tv1','Tarta vasca individual · guayaba',60,'c/u'],['tv2','Tarta vasca individual · plátano con Nutella',60,'c/u'],['tv5','Tarta vasca individual · plátano sin Nutella',60,'c/u'],['tv3','Tarta vasca grande · guayaba con leche dulce',480,'entera'],['tv4','Tarta vasca grande · plátano con Nutella',520,'entera']].map(([id,n,p,r])=>({id,n,p,on:true,r,g:'Tarta vasca'}));
 function migrarCat(){ const c=CAT&&CAT.find(x=>x.key==='postres'); if(!c) return;
-  if(!c.tv2){ /* una sola vez: quita las grandes y deja las individuales a $60 (después la dueña puede editar el precio) */
-    c.items=c.items.filter(i=>i.id!=='tv3'&&i.id!=='tv4');
-    TARTA_VASCA().forEach(t=>{const i=c.items.find(x=>x.id===t.id); if(i) Object.assign(i,{n:t.n,p:t.p,r:t.r,g:t.g,on:true}); else c.items.push(t);});
-    c.tv2=1; return; }
-  const tv=TARTA_VASCA().filter(t=>!c.items.some(i=>i.id===t.id)); if(tv.length) c.items.push(...tv); }
+  if(!c.tv2){ /* una sola vez: individuales a $60 (después la dueña puede editar el precio); las grandes no se tocan */
+    TARTA_VASCA().filter(t=>t.r==='c/u').forEach(t=>{const i=c.items.find(x=>x.id===t.id); if(i) Object.assign(i,{n:t.n,p:t.p,r:t.r,g:t.g,on:true});});
+    c.tv2=1; }
+  const tv=TARTA_VASCA().filter(t=>!c.items.some(i=>i.id===t.id)); if(tv.length){ const k=c.items.findIndex(i=>i.id==='tv3'); if(k<0) c.items.push(...tv); else c.items.splice(k,0,...tv); } }
 let CAT = [
   {key:'tipo',step:1,num:2,label:'Tipo de pastel',sel:'one',req:true,items:[it('Clásico',0),it('Chocoflan',0),it('Tres leches',0),it('Zanahoria',0)]},
   {key:'tamC',step:1,num:2,label:'Cantidad en kilos',sel:'one',ui:'select',req:true,base:true,baseLabel:'Pastel clásico',only:['Clásico'],items:CLASICO},
