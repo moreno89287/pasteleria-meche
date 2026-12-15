@@ -499,7 +499,8 @@ const kgName = q => {const w=Math.floor(q/4),r=q%4; return (w?String(w)+(r?' ':'
 const CLASICO = Array.from({length:40},(_,k)=>{const q=k+1,kg=q/4,p=q===1?180:q===2?290:q===3?390:480+(q-4)*110; return it(kgName(q),p,{r:q===1?'2 a 3 porciones':Math.round(kg*10)+' a '+Math.round(kg*12)+' porciones',kg});});
 /* Tarta vasca (2026-12-15): individual a $60 c/u (guayaba, plátano con/sin Nutella) + grandes. Ids fijos para que todos los equipos ajusten igual el catálogo ya guardado */
 const TARTA_VASCA = () => [['tv1','Tarta vasca individual · guayaba',60,'c/u'],['tv2','Tarta vasca individual · plátano con Nutella',60,'c/u'],['tv5','Tarta vasca individual · plátano sin Nutella',60,'c/u'],['tv3','Tarta vasca grande · guayaba con leche dulce',480,'entera'],['tv4','Tarta vasca grande · plátano con Nutella',520,'entera']].map(([id,n,p,r])=>({id,n,p,on:true,r,g:'Tarta vasca'}));
-function migrarCat(){ const c=CAT&&CAT.find(x=>x.key==='postres'); if(!c) return;
+function migrarCat(){ const pc=CAT&&CAT.find(x=>x.key==='pan'); if(pc&&pc.sel!=='multi'){ pc.sel='multi'; pc.max=2; } if(pc&&!pc.hint) pc.hint=(JSON.parse(BASE_CAT).find(x=>x.key==='pan')||{}).hint;
+  const c=CAT&&CAT.find(x=>x.key==='postres'); if(!c) return;
   if(!c.tv2){ /* una sola vez: individuales a $60 (después la dueña puede editar el precio); las grandes no se tocan */
     TARTA_VASCA().filter(t=>t.r==='c/u').forEach(t=>{const i=c.items.find(x=>x.id===t.id); if(i) Object.assign(i,{n:t.n,p:t.p,r:t.r,g:t.g,on:true});});
     c.tv2=1; }
@@ -513,7 +514,7 @@ let CAT = [
   {key:'pisos',step:1,num:3,label:'Pisos',sel:'one',req:true,only:['Clásico'],minKg:0.75,minNote:'Los pisos se activan desde 3/4 kg.',items:[it('1 piso',0),it('2 pisos',350),it('3 pisos',700),it('4 pisos',1100),it('5 pisos',1500),it('6 pisos',2000)]},
   {key:'altura',step:1,num:3,label:'Altura (un piso)',sel:'one',req:true,only:['Clásico'],minKg:0.5,onePiso:true,items:[it('Normal',0),it('Alto',150)]},
   {key:'forma',step:1,num:4,label:'Forma del pan',sel:'one',req:true,only:['Clásico'],fixedNote:'ya tiene su forma de molde.',items:[it('Redondo',0),it('Cuadrado',30),it('Rectangular',40),it('Corazón',60),it('Estrella',80)]},
-  {key:'pan',step:2,num:5,label:'Sabor del pan',sel:'one',req:true,items:[it('Chocolate',0),it('Vainilla',0),it('Marmoleado',20),it('Red velvet',60),it('Nuez',70),it('Naranja',30)]},
+  {key:'pan',step:2,num:5,label:'Sabor del pan',sel:'multi',max:2,req:true,hint:'Elige 1 sabor, o 2 para combinarlos (por ejemplo vainilla y chocolate). Se cobra el sabor de mayor precio.',items:[it('Chocolate',0),it('Vainilla',0),it('Marmoleado',20),it('Red velvet',60),it('Nuez',70),it('Naranja',30)]},
   {key:'relleno',step:2,num:6,label:'Relleno',sel:'multi',max:2,req:true,only:['Clásico'],fixedNote:'no lleva relleno.',items:[it('Crema pastelera',50),it('Cajeta',60),it('Fresa',70),it('Durazno',70),it('Queso crema',70)]},
   {key:'cob',step:2,num:7,label:'Cobertura',sel:'one',req:true,items:[it('Cajeta',60),it('Moka',60),it('Betún de chocolate',60),it('Betún blanco',0),it('Vainilla',0),it('Crema pastelera',50),it('Queso crema',90),it('Fondant',200),it('Personalizado',0,{foto:true,r:'Con foto de referencia'})]},
   {key:'color',step:3,num:8,label:'Colores',sel:'color',max:4,items:[it('Rosa pastel',0,{c:'#F6B8C8'}),it('Lavanda',0,{c:'#C3D6FA'}),it('Azul cielo',0,{c:'#9CCBEB'}),it('Azul petróleo',0,{c:'#2F7894'}),it('Menta',0,{c:'#AEE3CF'}),it('Amarillo',0,{c:'#F7DD72'}),it('Durazno',0,{c:'#F9C9A4'}),it('Rojo',0,{c:'#D6453D'}),it('Blanco',0,{c:'#FFFFFF'}),it('Dorado',0,{c:'#D9B45A'}),it('Plateado',0,{c:'#C0C4CC'}),it('Chocolate',0,{c:'#6B4330'}),it('Negro',0,{c:'#222222'})]},
@@ -602,7 +603,7 @@ const sigOf = d => JSON.stringify([d.tiers[0].sel,d.sel,+d.tiers[0].cobPrecio||0
 const isPers = d => !!(itemOf('cob',d.tiers[0].sel.cob)||{}).foto;
 
 function freshTier(){
-  return {sel:{tipo:firstId('tipo','Clásico'),tamC:firstId('tamC','1 kg'),tamCF:firstId('tamCF','Mediano'),tamTL:firstId('tamTL','Mediano'),tamZ:firstId('tamZ','Mediano'),forma:firstId('forma','Redondo'),pan:firstId('pan','Vainilla'),relleno:[firstId('relleno','Fresa')],cob:firstId('cob','Betún blanco'),
+  return {sel:{tipo:firstId('tipo','Clásico'),tamC:firstId('tamC','1 kg'),tamCF:firstId('tamCF','Mediano'),tamTL:firstId('tamTL','Mediano'),tamZ:firstId('tamZ','Mediano'),forma:firstId('forma','Redondo'),pan:[firstId('pan','Vainilla')],relleno:[firstId('relleno','Fresa')],cob:firstId('cob','Betún blanco'),
     color:[firstId('color','Rosa pastel'),firstId('color','Blanco')],adorno:[]},
     tematica:'',mensaje:'',mensajeColor:'Igual al diseño',mensajeColorOtro:'Blanco',mensajeLugar:'Sobre el pastel',fotos:[],fotosCob:[],cobDetalle:'',cobPrecio:0,notasDeco:''};
 }
@@ -616,16 +617,16 @@ function freshOrder(){
 let draft = freshOrder();
 /* ---------- Cotizaciones (solo precio, no ocupan agenda) ---------- */
 const idn=(k,n)=>{const c=catOf(k),i=c.items.find(x=>x.n===n);return i?i.id:c.items[0].id;};
-function descOf(d){if(SOLO(d)) return listOf(d.sel,'postres')||'Postres'; const t=d.tiers[0].sel,p=pisosN(d),np=listOf(d.sel,'postres');return [d.ocasion!=='Otra'?d.ocasion:'',tipoOf(d)+' '+tamTxt(d),p>1?p+' pisos':'',nameOf('pan',t.pan),vis(catOf('relleno'),d)?(t.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',t.cob),np?'+ '+np:''].filter(Boolean).join(' · ');}
+function descOf(d){if(SOLO(d)) return listOf(d.sel,'postres')||'Postres'; const t=d.tiers[0].sel,p=pisosN(d),np=listOf(d.sel,'postres');return [d.ocasion!=='Otra'?d.ocasion:'',tipoOf(d)+' '+tamTxt(d),p>1?p+' pisos':'',listOf(t,'pan'),vis(catOf('relleno'),d)?(t.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',t.cob),np?'+ '+np:''].filter(Boolean).join(' · ');}
 function makeQuote(d,folio,creada){return {folio,cliente:d.nombre,tel:d.tel,ocasion:SOLO(d)?'':d.ocasion,fecha:d.sinFecha?'':d.fecha,hora:d.sinFecha?'':d.hora,creada,vence:addDays(creada,d.vig),estado:'Pendiente',pedido:'',desc:descOf(d),total:totalOf(d),dep:Math.round(totalOf(d)*AJ.ant/100),ant:AJ.ant,lines:quoteLines(d),spec:specRows(d),entregaTxt:nameOf('envio',d.sel.envio),notasCot:d.notasCot,draft:clone(d)};}
 function addDays(isoD,n){const x=new Date(isoD+'T12:00:00');x.setDate(x.getDate()+n);return iso(x);}
 function sampleQuotes(){
   const a=freshOrder(); Object.assign(a,{nombre:'Valeria Castro',tel:'',sinFecha:false,ocasion:'XV años',fecha:plus(12),hora:'18:00'}); a.sel.pisos=idn('pisos','2 pisos');
-  Object.assign(a.tiers[0].sel,{tamC:idn('tamC','3 kg'),pan:idn('pan','Red velvet'),relleno:[idn('relleno','Queso crema')],cob:idn('cob','Fondant'),color:[idn('color','Lavanda'),idn('color','Blanco')],adorno:[idn('adorno','Flor natural'),idn('adorno','Topper acrílico')]}); Object.assign(a.tiers[0],{tematica:'Mariposas',mensaje:'Mis XV Valeria',mensajeLugar:'En el topper'});
+  Object.assign(a.tiers[0].sel,{tamC:idn('tamC','3 kg'),pan:[idn('pan','Red velvet')],relleno:[idn('relleno','Queso crema')],cob:idn('cob','Fondant'),color:[idn('color','Lavanda'),idn('color','Blanco')],adorno:[idn('adorno','Flor natural'),idn('adorno','Topper acrílico')]}); Object.assign(a.tiers[0],{tematica:'Mariposas',mensaje:'Mis XV Valeria',mensajeLugar:'En el topper'});
   const b=freshOrder(); Object.assign(b,{nombre:'Oficina Grupo Norte',tel:'',sinFecha:false,ocasion:'Empresa o evento',fecha:plus(6),hora:'12:00'}); b.sel.caja=idn('caja','Con caja');
-  Object.assign(b.tiers[0].sel,{tipo:idn('tipo','Tres leches'),tamTL:idn('tamTL','Grande'),pan:idn('pan','Vainilla'),cob:idn('cob','Crema pastelera'),adorno:[idn('adorno','Fruta natural')]});
+  Object.assign(b.tiers[0].sel,{tipo:idn('tipo','Tres leches'),tamTL:idn('tamTL','Grande'),pan:[idn('pan','Vainilla'),idn('pan','Chocolate')],cob:idn('cob','Crema pastelera'),adorno:[idn('adorno','Fruta natural')]});
   const c=freshOrder(); Object.assign(c,{nombre:'Ricardo Pérez',tel:'',sinFecha:true,ocasion:'Cumpleaños'}); c.sel.comp[idn('comp','Velas de número')]=2;
-  Object.assign(c.tiers[0].sel,{tipo:idn('tipo','Chocoflan'),tamCF:idn('tamCF','Mediano'),pan:idn('pan','Chocolate'),cob:idn('cob','Cajeta')});
+  Object.assign(c.tiers[0].sel,{tipo:idn('tipo','Chocoflan'),tamCF:idn('tamCF','Mediano'),pan:[idn('pan','Chocolate')],cob:idn('cob','Cajeta')});
   const q1=makeQuote(a,'CT-0031',plus(-1)), q2=makeQuote(b,'CT-0032',plus(0)), q3=makeQuote(c,'CT-0030',plus(-9)); q3.estado='No aceptada';
   const e=freshOrder(); Object.assign(e,{nombre:'Colegio Montessori',tel:'',sinFecha:false,ocasion:'Empresa o evento',fecha:plus(8),hora:'09:00'}); e.soloPostres=true; 
   e.sel.postres={}; e.sel.postres[idn('postres','Gelatina mosaico')]=3; e.sel.postres[idn('postres','Brownie con queso · 12 pz')]=2; e.sel.postres[idn('postres','Caja de galletas (12 pz)')]=2; e.cajas=[{arr:'uno',s:['Nutella']},{arr:'mitad',s:['Fresa','Cajeta']}];
@@ -711,7 +712,9 @@ const nPisos = d => Math.max(1,parseInt(nameOf('pisos',d.sel.pisos))||1);
 const tierName = (i,n) => n<2?'Pastel':'Piso '+(i+1)+(i===0?' (base)':i===n-1?' (arriba)':'');
 const clone = o => JSON.parse(JSON.stringify(o));
 function syncTiers(){}
-function ensureSel(c){ const o=isTier(c)?tierObj().sel:draft.sel; if(o[c.key]===undefined) o[c.key] = c.sel==='one'?null:c.sel==='qty'?{}:[]; return o[c.key]; }
+function ensureSel(c){ const o=isTier(c)?tierObj().sel:draft.sel; if(o[c.key]===undefined) o[c.key] = c.sel==='one'?null:c.sel==='qty'?{}:[];
+  else if((c.sel==='multi'||c.sel==='color')&&!Array.isArray(o[c.key])) o[c.key]=o[c.key]==null?[]:[o[c.key]]; /* pedidos viejos: sabor del pan era uno solo */
+  return o[c.key]; }
 function setOne(c,v){ (isTier(c)?tierObj().sel:draft.sel)[c.key]=v; }
 const allColors = d => [...new Set(d.tiers.flatMap(t=>t.sel.color||[]))];
 
@@ -719,6 +722,7 @@ function addCat(c,s,pre,L){
   if(s==null) return;
   if(c.sel==='one'){const i=itemOf(c.key,s); if(i&&(i.p||c.base)) L.push([pre+(c.base?(c.baseLabel||'Pastel')+' · ':c.label+': ')+i.n,i.p]);}
   else if(c.sel==='qty'){Object.entries(s).forEach(([id,q])=>{const i=itemOf(c.key,id); if(i&&q>0) L.push([pre+i.n+' × '+q,i.p*q]);});}
+  else if(c.key==='pan'){const a=(Array.isArray(s)?s:[s]).map(id=>itemOf('pan',id)).filter(Boolean); const p=Math.max(0,...a.map(i=>i.p||0)); if(p) L.push([pre+c.label+': '+a.map(i=>i.n).join(' y '),p]);}
   else s.forEach(id=>{const i=itemOf(c.key,id); if(i&&i.p) L.push([pre+c.label+': '+i.n,i.p]);});
 }
 function quoteLines(d){
@@ -768,7 +772,8 @@ function catBlock(c){
   } else {
     body=`<div class="opts">${items.map(i=>{const on=c.sel==='one'?s===i.id:s.includes(i.id);return `<button class="opt" data-pick="${c.key}" data-val="${i.id}" aria-pressed="${on}">${esc(i.n)}<small>${i.foto?'Precio según la foto':c.key==='tipo'?(i.r||'Precio según el tamaño'):i.p?(c.base?money(i.p):'+ '+money(i.p)):'Incluido'}${i.r?' · '+esc(i.r):''}</small></button>`;}).join('')}</div>`;
   }
-  return `<div class="group"><span class="label">${lab}${lim}${req}</span>${body}</div>`;
+  const hint=c.key==='pan'&&c.hint?`<p class="sub" style="margin-top:8px;font-size:14px">${s.length===2?'Combinado: <b>'+esc(s.map(id=>nameOf('pan',id)).join(' y '))+'</b>':esc(c.hint)}</p>`:'';
+  return `<div class="group"><span class="label">${lab}${lim}${req}</span>${body}${hint}</div>`;
 }
 const cats = step => CAT.filter(c=>c.step===step).map(catBlock).join('');
 const inp = (id,f,label,ph,type) => `<label class="field"><span class="label">${label}</span><input type="${type||'text'}" id="${id}" data-f="${f}" value="${esc(draft[f])}" placeholder="${ph||''}"></label>`;
@@ -790,7 +795,7 @@ function missing(d){
 const STEP_OF = {'WhatsApp a 10 dígitos':0,'calle y número para la entrega':0,'fecha de entrega':5,'hora de entrega':5,'forma de pago':6,'tipo de recibo':6,'foto o descripción de la cobertura personalizada':2,'al menos un postre':4,'sabores de las cajas de galletas':4};
 const missingCot = d => missing(d).filter(x=>x!=='WhatsApp a 10 dígitos'&&x!=='calle y número para la entrega');
 const KNOWN=['tipo','tamC','tamCF','tamTL','tamZ','pisos','altura','forma','pan','relleno','cob','color','adorno','comp','caja','envio','postres'];
-function listOf(obj,k){const s=obj[k]; if(s==null) return ''; if(Array.isArray(s)) return s.map(id=>nameOf(k,id)).join(', '); if(typeof s==='object') return Object.entries(s).filter(([,q])=>q>0).map(([id,q])=>nameOf(k,id)+' × '+q).join(', '); return nameOf(k,s);}
+function listOf(obj,k){const s=obj[k]; if(s==null) return ''; if(Array.isArray(s)) return s.map(id=>nameOf(k,id)).join(k==='pan'?' y ':', '); if(typeof s==='object') return Object.entries(s).filter(([,q])=>q>0).map(([id,q])=>nameOf(k,id)+' × '+q).join(', '); return nameOf(k,s);}
 function tierRows(t,d){
   d=d||draft; const r=[];
   CAT.filter(c=>isTier(c)&&vis(c,d)&&c.key!=='tipo').forEach(c=>{
@@ -1104,7 +1109,7 @@ function stepSummary(i){
   switch(i){
     case 0: return d.nombre||'Falta el nombre';
     case 1: if(SOLO(d)) return 'Solo postres'; return tipoOf(d)+' '+tamTxt(d)+(pisosN(d)>1?' · '+pisosN(d)+' pisos':'');
-    case 2: if(SOLO(d)) return 'No aplica'; return [nameOf('pan',ts.pan),vis(catOf('relleno'),d)?(ts.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',ts.cob)].filter(Boolean).join(' · ');
+    case 2: if(SOLO(d)) return 'No aplica'; return [listOf(ts,'pan'),vis(catOf('relleno'),d)?(ts.relleno||[]).map(r=>nameOf('relleno',r)).join(', '):'',nameOf('cob',ts.cob)].filter(Boolean).join(' · ');
     case 3: { if(SOLO(d)) return d.alergias?'Alergias anotadas':'No aplica'; const a=(ts.adorno||[]).length; return ((ts.color||[]).map(id=>nameOf('color',id)).join(', ')||'Sin colores')+(a?' · '+a+' adorno'+(a>1?'s':''):''); }
     case 4: { const np=nPostres(d), x=[listOf(d.sel,'comp'),np?np+' postre'+(np>1?'s':''):'',vis(catOf('caja'),d)&&nameOf('caja',d.sel.caja)==='Con caja'?'Con caja':''].filter(Boolean).join(' · '); return x||(SOLO(d)?'Falta elegir postres':'Sin complementos'); }
     case 5: return state.mode==='cot'?(d.sinFecha?'Sin fecha aún':fmtDate(d.fecha)):(d.fecha?fmtDate(d.fecha)+(HOURS.includes(d.hora)?', '+d.hora:''):'Falta la fecha');
