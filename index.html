@@ -528,7 +528,11 @@ function migrarSinCargo(){ /* una sola vez (2026-12-16): pisos, altura y forma s
   const gratis={pisos:null,altura:null,forma:null,relleno:['Crema pastelera','Cajeta','Fresa','Durazno']};
   Object.entries(gratis).forEach(([k,ns])=>{ const c=CAT.find(x=>x.key===k); if(!c||c.sinc) return; c.items.forEach(i=>{ if(!ns||ns.includes(i.n)) i.p=0; }); if(k==='relleno') c.items=c.items.filter(i=>i.n!=='Queso crema'); /* queso crema se captura en Otro relleno con su precio */ c.sinc=1; });
   const cb=CAT.find(x=>x.key==='cob'); if(cb&&!cb.sinc){ cb.items=cb.items.filter(i=>i.n!=='Cajeta'&&i.n!=='Queso crema'); cb.sinc=1; } }
-function migrarCat(){ if(CAT) migrarSinCargo(); const pc=CAT&&CAT.find(x=>x.key==='pan'); if(pc&&pc.sel!=='multi'){ pc.sel='multi'; pc.max=2; } if(pc&&!pc.hint) pc.hint=(JSON.parse(BASE_CAT).find(x=>x.key==='pan')||{}).hint;
+function migrarAdornoLibre(){ /* una sola vez (2026-12-16): los adornos ya no tienen precio fijo; se eligen los tipos y se escribe el total en $ */
+  const c=CAT.find(x=>x.key==='adorno'); if(c&&!c.libre){ c.libre=1; c.items.forEach(i=>i.p=0); }
+  /* cobertura = sabor; lo personalizado (fotos, notas) va en Decoración: se apaga la opción Personalizado (no se borra para que los pedidos viejos la sigan mostrando) */
+  const cb=CAT.find(x=>x.key==='cob'); if(cb&&!cb.sinPers){ cb.items.forEach(i=>{ if(i.foto) i.on=false; }); cb.sinPers=1; } }
+function migrarCat(){ if(CAT){ migrarSinCargo(); migrarAdornoLibre(); } const pc=CAT&&CAT.find(x=>x.key==='pan'); if(pc&&pc.sel!=='multi'){ pc.sel='multi'; pc.max=2; } if(pc&&!pc.hint) pc.hint=(JSON.parse(BASE_CAT).find(x=>x.key==='pan')||{}).hint;
   const tc=CAT&&CAT.find(x=>x.key==='tamC'); if(tc&&!tc.p210){ /* una sola vez: precios nuevos por kilo; después la dueña puede editarlos */
     tc.items.forEach(i=>{ if(i.kg) i.p=precioKg(Math.round(i.kg*4)); }); tc.p210=1; }
   const c=CAT&&CAT.find(x=>x.key==='postres'); if(!c) return;
@@ -550,9 +554,9 @@ let CAT = [
   {key:'forma',step:1,num:4,label:'Forma del pan',sel:'one',req:true,only:['Clásico'],fixedNote:'ya tiene su forma de molde.',items:[it('Redondo',0),it('Cuadrado',0),it('Rectangular',0),it('Corazón',0),it('Estrella',0)],sinc:1},
   {key:'pan',step:2,num:5,label:'Sabor del pan',sel:'multi',max:2,req:true,hint:'Elige 1 sabor, o 2 para combinarlos (por ejemplo vainilla y chocolate). Se cobra el sabor de mayor precio.',items:[it('Chocolate',0),it('Vainilla',0),it('Marmoleado',20),it('Red velvet',60),it('Nuez',70),it('Naranja',30)]},
   {key:'relleno',step:2,num:6,label:'Relleno',sel:'multi',max:2,req:true,only:['Clásico'],fixedNote:'no lleva relleno.',items:[it('Crema pastelera',0),it('Cajeta',0),it('Fresa',0),it('Durazno',0)],sinc:1},
-  {key:'cob',step:2,num:7,label:'Cobertura',sel:'one',req:true,sinc:1,items:[it('Moka',60),it('Betún de chocolate',60),it('Betún blanco',0),it('Vainilla',0),it('Crema pastelera',50),it('Fondant',200),it('Personalizado',0,{foto:true,r:'Con foto de referencia'})]},
+  {key:'cob',step:2,num:7,label:'Cobertura',sel:'one',req:true,sinc:1,items:[it('Moka',60),it('Betún de chocolate',60),it('Betún blanco',0),it('Vainilla',0),it('Crema pastelera',50),it('Fondant',200)]},
   {key:'color',step:3,num:8,label:'Colores',sel:'color',max:4,items:[it('Rosa pastel',0,{c:'#F6B8C8'}),it('Lavanda',0,{c:'#C3D6FA'}),it('Azul cielo',0,{c:'#9CCBEB'}),it('Azul petróleo',0,{c:'#2F7894'}),it('Menta',0,{c:'#AEE3CF'}),it('Amarillo',0,{c:'#F7DD72'}),it('Durazno',0,{c:'#F9C9A4'}),it('Rojo',0,{c:'#D6453D'}),it('Blanco',0,{c:'#FFFFFF'}),it('Dorado',0,{c:'#D9B45A'}),it('Plateado',0,{c:'#C0C4CC'}),it('Chocolate',0,{c:'#6B4330'}),it('Negro',0,{c:'#222222'})]},
-  {key:'adorno',step:3,num:8,label:'Adornos',sel:'multi',max:11,items:[it('Topper de papel',60),it('Topper acrílico',120),it('Topper MDF',150),it('Impresión comestible de arroz',90),it('Impresión comestible de azúcar',110),it('Oblea',70),it('Flor natural',150),it('Flor artificial',90),it('Galletas',120),it('Figuras decorativas',150),it('Fruta natural',90)]},
+  {key:'adorno',step:3,num:8,label:'Adornos',sel:'multi',max:11,libre:1,items:[it('Topper de papel',0),it('Topper acrílico',0),it('Topper MDF',0),it('Impresión comestible de arroz',0),it('Impresión comestible de azúcar',0),it('Oblea',0),it('Flor natural',0),it('Flor artificial',0),it('Galletas',0),it('Figuras decorativas',0),it('Fruta natural',0)]},
   {key:'comp',step:4,num:9,label:'Complementos',sel:'qty',items:[it('Velas de número',25),it('Velas de figuras',35),it('Bengalas',15)]},
   {key:'caja',step:4,num:9,label:'Caja para pastel',sel:'one',req:true,items:[it('Sin caja',0),it('Con caja',40)]},
   {key:'postres',step:4,num:10,label:'Postres',sel:'qty',items:[
@@ -635,7 +639,8 @@ function vis(c,d){ d=d||draft; if(c.key==='cupdeco') return false; if(d.soloPost
 const pisosN = d => {const c=catOf('pisos'); return c&&vis(c,d)?Math.max(1,parseInt(nameOf('pisos',d.sel.pisos))||1):1;};
 const baseCat = d => CAT.find(c=>c.base&&vis(c,d));
 const tamTxt = d => {const c=baseCat(d); return c?nameOf(c.key,d.tiers[0].sel[c.key]):'';};
-const sigOf = d => JSON.stringify([d.tiers[0].sel,d.sel,+d.tiers[0].cobPrecio||0,!!d.soloPostres,otroRelOf(d),+d.tiers[0].otroRelPrecio||0]);
+const sigOf = d => JSON.stringify([d.tiers[0].sel,d.sel,+d.tiers[0].cobPrecio||0,!!d.soloPostres,otroRelOf(d),+d.tiers[0].otroRelPrecio||0,+d.tiers[0].adornoPrecio||0]);
+const adornosOf = d => { const c=catOf('adorno'); return !SOLO(d)&&c&&c.libre&&vis(c,d)?(d.tiers[0].sel.adorno||[]).map(id=>nameOf('adorno',id)).filter(Boolean):[]; };
 const otroRelOf = d => !SOLO(d)&&vis(catOf('relleno'),d)?String(d.tiers[0].otroRel||'').trim():'';
 const rellenosTxt = (s,d) => [...(s.relleno||[]).map(r=>nameOf('relleno',r)),otroRelOf(d)].filter(Boolean).join(', ');
 const isPers = d => !!(itemOf('cob',d.tiers[0].sel.cob)||{}).foto;
@@ -643,7 +648,7 @@ const isPers = d => !!(itemOf('cob',d.tiers[0].sel.cob)||{}).foto;
 function freshTier(){
   return {sel:{tipo:firstId('tipo','Clásico'),tamC:firstId('tamC','1 kg'),forma:firstId('forma','Redondo'),pan:[firstId('pan','Vainilla')],relleno:[firstId('relleno','Fresa')],cob:firstId('cob','Betún blanco'),
     color:[firstId('color','Rosa pastel'),firstId('color','Blanco')],adorno:[]},
-    tematica:'',mensaje:'',mensajeColor:'Igual al diseño',mensajeColorOtro:'Blanco',mensajeLugar:'Sobre el pastel',fotos:[],fotosCob:[],cobDetalle:'',cobPrecio:0,otroRel:'',otroRelPrecio:0,notasDeco:''};
+    tematica:'',mensaje:'',mensajeColor:'Igual al diseño',mensajeColorOtro:'Blanco',mensajeLugar:'Sobre el pastel',fotos:[],fotosCob:[],cobDetalle:'',cobPrecio:0,otroRel:'',otroRelPrecio:0,adornoPrecio:0,notasDeco:''};
 }
 function freshOrder(){
   return {nombre:'',tel:'',correo:'',ocasion:'Cumpleaños',festejado:'',edad:'',origen:'Recomendación',aviso:true,
@@ -761,7 +766,7 @@ function addCat(c,s,pre,L){
   if(c.sel==='one'){const i=itemOf(c.key,s); if(i&&(i.p||c.base)) L.push([pre+(c.base?(c.baseLabel||'Pastel')+' · ':c.label+': ')+i.n,i.p]);}
   else if(c.sel==='qty'){Object.entries(s).forEach(([id,q])=>{const i=itemOf(c.key,id); if(i&&q>0) L.push([pre+i.n+' × '+q,i.p*q]);});}
   else if(c.key==='pan'){const a=(Array.isArray(s)?s:[s]).map(id=>itemOf('pan',id)).filter(Boolean); const p=Math.max(0,...a.map(i=>i.p||0)); if(p) L.push([pre+c.label+': '+a.map(i=>i.n).join(' y '),p]);}
-  else s.forEach(id=>{const i=itemOf(c.key,id); if(i&&i.p) L.push([pre+c.label+': '+i.n,i.p]);});
+  else if(!c.libre) s.forEach(id=>{const i=itemOf(c.key,id); if(i&&i.p) L.push([pre+c.label+': '+i.n,i.p]);});
 }
 function quoteLines(d){
   const disc=L=>{if(d.desc>0) L.push(['Descuento'+(d.descMotivo?' ('+d.descMotivo+')':''),-d.desc]); return L;};
@@ -770,6 +775,7 @@ function quoteLines(d){
   CAT.filter(c=>c.step<=4&&vis(c,d)).forEach(c=>addCat(c,isTier(c)?t.sel[c.key]:d.sel[c.key],'',L));
   if(otroRelOf(d)) L.push(['Relleno: '+otroRelOf(d),Math.max(0,+t.otroRelPrecio||0)]);
   if(isPers(d)&&!SOLO(d)&&+t.cobPrecio>0) L.push(['Cobertura personalizada',+t.cobPrecio]);
+  const ad=adornosOf(d); if(ad.length&&+t.adornoPrecio>0) L.push(['Adornos: '+ad.join(', '),+t.adornoPrecio]);
   const nc=nCup(d); if(nc) (d.sel.cupdeco||[]).forEach(id=>{const i=itemOf('cupdeco',id); if(i&&i.on) L.push(['Cupcakes · '+i.n+' × '+nc,i.p*nc]);});
   CAT.filter(c=>c.step>4&&vis(c,d)).forEach(c=>addCat(c,d.sel[c.key],'',L));
   return disc(L);
@@ -809,13 +815,14 @@ function catBlock(c){
     body=`<select data-pickselect="${c.key}" id="sel-${c.key}" style="max-width:420px">${items.map(i=>`<option value="${i.id}" ${s===i.id?'selected':''}>${esc(i.n)} · ${esc(i.r||'')} · ${money(i.p)}</option>`).join('')}</select>
       ${cur?`<p class="sub" style="margin-top:8px;font-size:14px">${esc(cur.n)}: ${esc(cur.r||'')} · ${money(cur.p)}</p>`:''}`;
   } else {
-    body=`<div class="opts">${items.map(i=>{const on=c.sel==='one'?s===i.id:s.includes(i.id);return `<button class="opt" data-pick="${c.key}" data-val="${i.id}" aria-pressed="${on}">${esc(i.n)}<small>${i.foto?'Precio según la foto':c.key==='tipo'?(i.r||'Precio según el tamaño'):i.p?(c.base?money(i.p):'+ '+money(i.p)):'Incluido'}${i.r?' · '+esc(i.r):''}</small></button>`;}).join('')}</div>`;
+    body=`<div class="opts">${items.map(i=>{const on=c.sel==='one'?s===i.id:s.includes(i.id);return `<button class="opt" data-pick="${c.key}" data-val="${i.id}" aria-pressed="${on}">${esc(i.n)}<small>${c.libre?'':i.foto?'Precio según la foto':c.key==='tipo'?(i.r||'Precio según el tamaño'):i.p?(c.base?money(i.p):'+ '+money(i.p)):'Incluido'}${i.r&&!c.libre?' · '+esc(i.r):''}</small></button>`;}).join('')}</div>`;
   }
   const hint=c.key==='pan'&&c.hint?`<p class="sub" style="margin-top:8px;font-size:14px">${s.length===2?'Combinado: <b>'+esc(s.map(id=>nameOf('pan',id)).join(' y '))+'</b>':esc(c.hint)}</p>`:'';
   return `<div class="group"><span class="label">${lab}${lim}${req}</span>${body}${hint}</div>`;
 }
 const otroRelHTML = () => { const t=tierObj(); return `<div class="group"><span class="label">Otro relleno <small>· opcional, se cobra aparte</small></span><div class="row2">${inpT('f-orel','otroRel','Relleno','Ej. Zarzamora')}<label class="field"><span class="label">Precio de ese relleno</span><input type="number" min="0" step="10" id="f-orelp-${state.tier}" data-tf="otroRelPrecio" value="${t.otroRelPrecio||''}" placeholder="$0"></label></div></div>`; };
-const cats = step => CAT.filter(c=>c.step===step).map(c=>catBlock(c)+(c.key==='relleno'&&!draft.soloPostres&&vis(c)?otroRelHTML():'')).join('');
+const adornoHTML = () => { const t=tierObj(), n=(t.sel.adorno||[]).length; return `<div class="group"><div class="row2"><label class="field"><span class="label">Total de los adornos ${n?'<small>· '+n+' elegido'+(n>1?'s':'')+'</small>':''}</span><input type="number" min="0" step="10" id="f-adp-${state.tier}" data-tf="adornoPrecio" value="${t.adornoPrecio||''}" placeholder="$0"></label><p class="sub" style="font-size:13px;align-self:end">Elige qué adornos lleva y escribe aquí cuánto cuestan en total.</p></div></div>`; };
+const cats = step => CAT.filter(c=>c.step===step).map(c=>catBlock(c)+(c.key==='relleno'&&!draft.soloPostres&&vis(c)?otroRelHTML():'')+(c.key==='adorno'&&c.libre&&!draft.soloPostres&&vis(c)?adornoHTML():'')).join('');
 const inp = (id,f,label,ph,type) => `<label class="field"><span class="label">${label}</span><input type="${type||'text'}" id="${id}" data-f="${f}" value="${esc(draft[f])}" placeholder="${ph||''}"></label>`;
 const sel = (id,f,label,list) => `<label class="field"><span class="label">${label}</span><select id="${id}" data-f="${f}">${list.map(x=>`<option ${String(x)===String(draft[f])?'selected':''}>${x}</option>`).join('')}</select></label>`;
 
@@ -1324,7 +1331,7 @@ function renderCatalogo(){
     ${c.items.map(i=>`<div class="ed-row ${i.on?'':'off'}">
       ${c.sel==='color'?`<input type="color" value="${i.c}" data-edc="${c.key}" data-id="${i.id}" aria-label="Color de ${esc(i.n)}" style="width:30px;height:30px;border:0;padding:0;background:none">`:`<input type="checkbox" class="switch" ${i.on?'checked':''} data-edon="${c.key}" data-id="${i.id}" aria-label="Disponible: ${esc(i.n)}" title="Disponible">`}
       <input type="text" value="${esc(i.n)}${i.r?' · '+esc(i.r):''}" data-edn="${c.key}" data-id="${i.id}" aria-label="Nombre" title="Puedes escribir el rendimiento después de un punto medio, por ejemplo: 1 kg · 10 a 12 porciones">
-      ${c.sel==='color'?'<span></span>':`<input type="number" min="0" step="10" value="${i.p}" data-edp="${c.key}" data-id="${i.id}" aria-label="Precio de ${esc(i.n)}">`}
+      ${c.sel==='color'?'<span></span>':c.libre?'<small class="sub" style="font-size:12px">Precio libre</small>':`<input type="number" min="0" step="10" value="${i.p}" data-edp="${c.key}" data-id="${i.id}" aria-label="Precio de ${esc(i.n)}">`}
       <button class="del" data-eddel="${c.key}" data-id="${i.id}" aria-label="Eliminar ${esc(i.n)}">×</button></div>`).join('')}
     <div class="ed-add"><input type="text" id="add-n-${c.key}" placeholder="${c.sel==='color'?'Nuevo color':c.base?'Ej. 6 kg · 60 a 72 porciones':'Nueva opción'}">${c.sel==='color'?`<input type="color" id="add-c-${c.key}" value="#C3D6FA" style="height:38px;padding:2px">`:`<input type="number" id="add-p-${c.key}" min="0" step="10" placeholder="Precio">`}<button class="btn" data-edadd="${c.key}">Agregar</button></div>
   </div>`).join('')}</div>
