@@ -1214,24 +1214,34 @@ function dlTitulo(a,b){ const da=new Date(a+'T12:00:00'), db=new Date(b+'T12:00:
   return a===b?fmtDate(a):'Del '+DAYS[da.getDay()].toLowerCase()+' '+da.getDate()+(da.getMonth()!==db.getMonth()?' de '+MONTHS[da.getMonth()]:'')+' al '+DAYS[db.getDay()].toLowerCase()+' '+db.getDate()+' de '+MONTHS[db.getMonth()]+(da.getFullYear()!==db.getFullYear()?' de '+db.getFullYear():''); }
 function renderDL(){
   const r=state.dlR||'sem', [a,b]=dlRango(), os=dlPedidos(a,b), cob=os.reduce((s,o)=>s+Math.max(0,o.total-o.pagado),0);
-  const t=(v,l)=>`<button class="tab" data-dlr="${v}" aria-pressed="${r===v}">${l}</button>`;
+  const t=(v,l)=>`<button class="tab" data-dlr="${v}" aria-pressed="${r===v}">${l}</button>`, nfo=os.reduce((s,o)=>s+(o.fotos||[]).length,0);
   return `<div class="panel dl-panel"><h2>Lista de entregas en PDF</h2>
     <div class="tabs">${t('sem','Esta semana')}${t('prox','Próxima semana')}${t('mes','Este mes')}${t('elegir','Elegir fechas')}</div>
     ${r==='elegir'?`<div class="dl-fechas"><label>Desde<input type="date" data-dlf="dlA" value="${a}"></label><label>Hasta<input type="date" data-dlf="dlB" value="${b}"></label></div>`:''}
     <p class="sub dl-res"><b>${dlTitulo(a,b)}</b> · ${os.length} pedido${os.length===1?'':'s'}${cob>0?' · por cobrar '+money(cob):''}</p>
+    ${nfo?`<div class="tabs" style="margin:0 0 12px"><button class="tab" data-dlfotos aria-pressed="${state.dlFotos!==false}">${state.dlFotos!==false?'✓ ':''}Incluir fotos de referencia (${nfo})</button></div>`:''}
     <div class="dl-acts"><button class="btn" data-dlpdf ${os.length?'':'disabled'}>Descargar PDF</button><button class="btn ghost" data-dl>Cerrar</button></div></div>`;
 }
 function pdfTxt(s){ s=String(s==null?'':s).replace(/[\u2014\u2013]/g,'-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u2026/g,'...');
   let o=''; for(const ch of s){ const c=ch.codePointAt(0); if(c===40||c===41||c===92) o+='\\'+ch; else if(c>=32&&c<127) o+=ch; else if(c>=160&&c<256) o+='\\'+c.toString(8).padStart(3,'0'); else o+='?'; } return o; }
 function pdfAncho(s,sz,bold){ const W=bold?PDF_WB:PDF_W; let w=0; for(const ch of String(s)){ const c=ch.codePointAt(0); w+=(c<256?W[c]:556)||556; } return w*sz/1000; }
 function pdfPartir(s,sz,max,bold){ const out=[]; for(const par of String(s||'').split('\n')){ let line=''; for(const w of par.split(/\s+/).filter(Boolean)){ const t=line?line+' '+w:w; if(pdfAncho(t,sz,bold)<=max||!line) line=t; else { out.push(line); line=w; } } out.push(line); } return out.filter((l,i)=>l||i===0); }
-function pdfEntregas(){
+// Convierte una foto (data URL) a JPEG para meterla al PDF: {d: bytes en texto binario, w, h}
+function pdfFoto(src){ return new Promise(res=>{ const im=new Image(); im.onload=()=>{ try{
+    const k=Math.min(1,1200/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*k)); c.height=Math.max(1,Math.round(im.height*k));
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+    res({d:atob(c.toDataURL('image/jpeg',.85).split(',')[1]),w:c.width,h:c.height}); }catch(e){ res(null); } };
+  im.onerror=()=>res(null); im.src=src; }); }
+async function pdfEntregas(){
   const [a,b]=dlRango(), os=dlPedidos(a,b); if(!os.length){ toast('No hay pedidos en esas fechas'); return; }
-  const PW=612, PH=792, M=36, pages=[]; let ops=null, y=0;
+  const conFotos=state.dlFotos!==false?os.filter(o=>(o.fotos||[]).length):[], fotos=new Map();
+  if(conFotos.length){ toast('Preparando fotos…'); for(const o of conFotos) fotos.set(o.folio,(await Promise.all(o.fotos.map(pdfFoto))).filter(Boolean)); }
+  const PW=612, PH=792, M=36, pages=[], imgs=[], refs=[]; let ops=null, y=0;
   const col=[{k:'Hora',w:40},{k:'Folio',w:58},{k:'Cliente',w:112},{k:'Pedido',w:186},{k:'Entrega',w:88},{k:'Saldo',w:56,r:1}];
   const nueva=()=>{ ops=[]; pages.push(ops); y=PH-M;
     txt(M,y-12,'Pastelería Meche · Entregas',13,1,[.18,.47,.58]); txt(M,y-28,dlTitulo(a,b),10,0,[.3,.3,.3]); y-=40;
     rect(M,y-16,PW-2*M,16,[.18,.47,.58]); let x=M; col.forEach(c=>{ txt(c.r?x+c.w-5-pdfAncho(c.k,8.5,1):x+5,y-11.5,c.k,8.5,1,[1,1,1]); x+=c.w; }); y-=16; };
+  const nueva0=()=>{ ops=[]; pages.push(ops); y=PH-M; };
   const rgb=c=>c.map(v=>v.toFixed(3)).join(' ');
   function txt(x,yy,s,sz,bold,c){ ops.push(`BT ${rgb(c||[0,0,0])} rg /F${bold?2:1} ${sz} Tf ${x.toFixed(2)} ${yy.toFixed(2)} Td (${pdfTxt(s)}) Tj ET`); }
   function rect(x,yy,w,h,c){ ops.push(`${rgb(c)} rg ${x.toFixed(2)} ${yy.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`); }
@@ -1251,17 +1261,42 @@ function pdfEntregas(){
         [[o.hora||'—',1]],
         [[o.folio,1],[o.estado||'',0,1]],
         [...pdfPartir(o.cliente,9,col[2].w-10,1).map(l=>[l,1]),...(o.tel?[[o.tel,0,1]]:[])],
-        pdfPartir(o.desc+(o.notas?'\nNota: '+o.notas:''),9,col[3].w-10,0).map(l=>[l,0]),
+        [...pdfPartir(o.desc+(o.notas?'\nNota: '+o.notas:''),9,col[3].w-10,0).map(l=>[l,0]),...((fotos.get(o.folio)||[]).length?[['\u0000FOTOS:'+o.folio,1,1]]:[])],
         [[o.entrega||'',1],...(o.dir?pdfPartir(o.dir,8,col[4].w-10,0).map(l=>[l,0,1]):[])],
         [[saldo>0?money(saldo):'Pagado',saldo>0?1:0,saldo>0?0:1]]];
       const h=Math.max(...cells.map(c=>c.length))*11.5+9;
       if(y-h<M+20){ nueva(); }
-      let x=M; cells.forEach((c,i)=>{ c.forEach((ln,j)=>{ const sz=ln[2]?8:9, s=ln[0]; const xx=col[i].r?x+col[i].w-5-pdfAncho(s,sz,ln[1]):x+5; txt(xx,y-13-j*11.5,s,sz,ln[1],ln[2]?[.42,.42,.42]:[0,0,0]); }); x+=col[i].w; });
+      let x=M; cells.forEach((c,i)=>{ c.forEach((ln,j)=>{ const sz=ln[2]?8:9, s=ln[0];
+        if(s[0]==='\u0000'){ refs.push({ops,i:ops.length,folio:s.slice(7),x:x+5,y:y-13-j*11.5}); ops.push(''); return; }
+        const xx=col[i].r?x+col[i].w-5-pdfAncho(s,sz,ln[1]):x+5; txt(xx,y-13-j*11.5,s,sz,ln[1],ln[2]?[.42,.42,.42]:[0,0,0]); }); x+=col[i].w; });
       y-=h; linea(y);
     });
   });
   if(y-30<M+20) nueva();
   const tot='Total: '+os.length+' pedido'+(os.length===1?'':'s')+(totCob>0?' · por cobrar '+money(totCob):''); txt(PW-M-pdfAncho(tot,10.5,1),y-20,tot,10.5,1,[.1,.1,.1]);
+  // Fotos de referencia: una sección por pedido, 2 fotos por renglón
+  const pagDe={}, GAP=12, CW=(PW-2*M-GAP)/2, MAXH=300;
+  if(conFotos.length){ let primera=true;
+    const cab=()=>{ txt(M,y-12,'Fotos de referencia',13,1,[.18,.47,.58]); txt(M,y-28,dlTitulo(a,b),10,0,[.3,.3,.3]); y-=40; };
+    for(const o of conFotos){ const fs=fotos.get(o.folio)||[]; if(!fs.length) continue;
+      const dims=fs.map(f=>{ const k=Math.min(CW/f.w,MAXH/f.h); return [f.w*k,f.h*k]; });
+      const h0=Math.max(dims[0][1],dims[1]?dims[1][1]:0);
+      if(primera||y-24-h0-GAP<M+20){ nueva0(); cab(); primera=false; }
+      const d=new Date(o.fecha+'T12:00:00'), wd=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()];
+      rect(M,y-20,PW-2*M,20,[.93,.95,.995]); txt(M+5,y-14,o.folio+' · '+o.cliente,10.5,1,[.1,.1,.1]);
+      const cu=wd+' '+d.getDate()+' de '+MONTHS[d.getMonth()]+(o.hora?' · '+o.hora:''); txt(PW-M-5-pdfAncho(cu,9,0),y-14,cu,9,0,[.3,.3,.3]); y-=20+8;
+      pagDe[o.folio]=pages.length;
+      for(let i=0;i<fs.length;i+=2){ const rh=Math.max(dims[i][1],dims[i+1]?dims[i+1][1]:0);
+        if(y-rh<M+20){ nueva0(); cab(); }
+        [i,i+1].forEach((n,c)=>{ if(!fs[n]) return; const [w,h]=dims[n], x=M+c*(CW+GAP)+(CW-w)/2;
+          imgs.push(fs[n]); const nm='Im'+imgs.length; ops.img=ops.img||[]; ops.img.push(nm);
+          ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(y-h).toFixed(2)} cm /${nm} Do Q`);
+          ops.push(`0.8 0.8 0.8 RG 0.5 w ${x.toFixed(2)} ${(y-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`); });
+        y-=rh+GAP; }
+      y-=6; }
+  }
+  refs.forEach(r=>{ const n=(fotos.get(r.folio)||[]).length, s='Fotos de referencia: '+n+' (pág. '+pagDe[r.folio]+')';
+    const keep=ops; ops=[]; txt(r.x,r.y,s,8,1,[.18,.47,.58]); r.ops[r.i]=ops[0]; ops=keep; });
   const hoy=new Date(), gen='Generado el '+hoy.toLocaleDateString('es-MX')+' '+hoy.toTimeString().slice(0,5);
   pages.forEach((p,i)=>{ ops=p; txt(M,M-14,gen,7.5,0,[.5,.5,.5]); const pg='Página '+(i+1)+' de '+pages.length; txt(PW-M-pdfAncho(pg,7.5,0),M-14,pg,7.5,0,[.5,.5,.5]); });
   // Armar el archivo PDF
@@ -1269,13 +1304,16 @@ function pdfEntregas(){
   add('<< /Type /Catalog /Pages 2 0 R >>'); add('');
   const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   const f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const imObj=imgs.map(f=>add(`<< /Type /XObject /Subtype /Image /Width ${f.w} /Height ${f.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${f.d.length} >>\nstream\n${f.d}\nendstream`));
   const kids=pages.map(p=>{ const st=p.join('\n'); const c=add(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);
-    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${c} 0 R >>`); });
+    const xo=(p.img||[]).length?` /XObject << ${p.img.map(nm=>`/${nm} ${imObj[+nm.slice(2)-1]} 0 R`).join(' ')} >>`:'';
+    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xo} >> /Contents ${c} 0 R >>`); });
   objs[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
   let out='%PDF-1.4\n'; const offs=[];
   objs.forEach((o,i)=>{ offs.push(out.length); out+=`${i+1} 0 obj\n${o}\nendobj\n`; });
   const xr=out.length; out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
-  const blob=new Blob([out],{type:'application/pdf'}), nombre='entregas-'+a+(a===b?'':'-al-'+b)+'.pdf';
+  const bytes=new Uint8Array(out.length); for(let i=0;i<out.length;i++) bytes[i]=out.charCodeAt(i)&255;
+  const blob=new Blob([bytes],{type:'application/pdf'}), nombre='entregas-'+a+(a===b?'':'-al-'+b)+'.pdf';
   const el=document.createElement('a'); el.href=URL.createObjectURL(blob); el.download=nombre; document.body.appendChild(el); el.click(); setTimeout(()=>{URL.revokeObjectURL(el.href); el.remove();},4000);
   toast('Descargando '+nombre);
   return out;
@@ -1681,6 +1719,7 @@ document.addEventListener('click',e=>{
   if(b.hasAttribute('data-vcsv')){ventasCSV(); return;}
   if(b.hasAttribute('data-dl')){state.dl=!state.dl; render(); return;}
   if(D.dlr){state.dlR=D.dlr; render(); return;}
+  if(b.hasAttribute('data-dlfotos')){state.dlFotos=state.dlFotos===false; render(); return;}
   if(b.hasAttribute('data-dlpdf')){pdfEntregas(); return;}
   if(D.moff!==undefined){state.mOff=+D.moff===0?0:(state.mOff||0)+(+D.moff); render(); return;}
   if(D.open){state.sel=D.open; go('nota'); return;}
