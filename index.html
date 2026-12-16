@@ -1309,6 +1309,9 @@ function renderNota(){
         <div class="tabs" style="margin-bottom:10px"><button class="tab" data-paper="58" aria-pressed="${state.paper===58}">Papel 58 mm</button><button class="tab" data-paper="80" aria-pressed="${state.paper===80}">Papel 80 mm</button></div>
         ${receiptHTML(o)}</div>
       <div class="panel"><h2>Estado</h2><div class="opts">${['Cotizado','Confirmado','En producción','Listo','Entregado'].map(s=>`<button class="opt" data-estado="${s}" aria-pressed="${o.estado===s}">${s}</button>`).join('')}</div></div>
+      <div class="panel"><h2>Fotos de referencia</h2><p class="sub" style="margin-bottom:12px">Agrega o quita fotos del diseño de este pedido.</p>
+        ${(o.fotos||[]).length?`<div class="thumbs" style="margin-bottom:12px">${o.fotos.map((src,i)=>`<figure><img src="${src}" alt="Referencia ${i+1}"><button data-delfotonota="${i}" aria-label="Quitar foto ${i+1}">✕</button></figure>`).join('')}</div>`:''}
+        ${(o.fotos||[]).length<6?`<label class="drop" for="f-fotonota">Agregar foto de referencia<br><small>Desde la galería o la cámara</small></label><input type="file" id="f-fotonota" accept="image/*" multiple hidden>`:'<p class="sub" style="font-size:13px">Máximo 6 fotos.</p>'}</div>
       ${o.notas?`<div class="panel"><h2>Notas internas</h2><p class="sub">${esc(o.notas)}</p></div>`:''}
       ${o.total-o.pagado>0?`<div class="panel"><h2>Cobrar saldo</h2><p class="sub" style="margin-bottom:12px">Falta ${money(o.total-o.pagado)}.</p><button class="btn" data-cobrar="${o.folio}">Registrar pago de ${money(o.total-o.pagado)}</button></div>`:`<div class="panel"><h2>Pago</h2><span class="pill p-paid">Pagado completo</span></div>`}
     </div></div>`;
@@ -1689,6 +1692,7 @@ document.addEventListener('click',e=>{
   if(D.payopt){draft.pay=D.payopt; render(); return;}
   if(D.pct){draft.pct=+D.pct; render(); return;}
   if(D.delfotocob!==undefined){tierObj().fotosCob.splice(+D.delfotocob,1); render(); return;}
+  if(D.delfotonota!==undefined){const o=orders.find(x=>x.folio===state.sel); if(o&&o.fotos){o.fotos.splice(+D.delfotonota,1); render(); toast('Foto quitada');} return;}
   if(D.delfoto!==undefined){tierObj().fotos.splice(+D.delfoto,1); render(); return;}
   if(D.tier!==undefined){state.tier=+D.tier; render(); return;}
   if(b.hasAttribute('data-copytier')){const prev=draft.tiers[state.tier-1],c=clone(prev); c.fotos=tierObj().fotos; draft.tiers[state.tier]=c; render(); toast('Copiado del piso '+state.tier+'. Ajusta lo que cambie'); return;}
@@ -1699,7 +1703,7 @@ document.addEventListener('click',e=>{
     orders.push({folio,cliente:d.nombre,fecha:d.fecha,hora:d.hora,
       desc:descOf(d),
       total:t,pay:d.pay,pagado,metodo:d.pay==='due'?'':d.metodo,kind:SOLO(d)?'postres':'pastel',tipo:SOLO(d)?'Postres':tipoOf(d),estado:'Confirmado',entrega:isHome(d)?'Domicilio':'Recoger',entregaTxt:nameOf('envio',d.sel.envio),dir:isHome(d)?[[d.dir,d.colonia].filter(Boolean).join(', '),d.refs].filter(Boolean).join(' · '):'',
-      spec:specRows(d),lines:quoteLines(d),fotos:d.tiers.flatMap(t=>t.fotos),notas:d.notas,recibo:d.recibo,tel:d.tel});
+      spec:specRows(d),lines:quoteLines(d),fotos:d.tiers.flatMap(t=>[...t.fotos,...(t.fotosCob||[])]),notas:d.notas,recibo:d.recibo,tel:d.tel});
     if(d.fromCot){const q=quotes.find(x=>x.folio===d.fromCot); if(q){q.estado='Convertida en pedido'; q.pedido=folio;}}
     state.sel=folio; state.day=d.fecha; draft=freshOrder(); state.step=0; state.tier=0; go('nota'); toast('Pedido '+folio+' guardado. '+({imp:'Imprimiendo recibo',wa:'Recibo enviado por WhatsApp',ambos:'Imprimiendo recibo y enviándolo por WhatsApp'})[d.recibo]); if(d.recibo==='imp'||d.recibo==='ambos') setTimeout(()=>imprimir(),700); return;}
   if(D.estado){const o=orders.find(x=>x.folio===state.sel);o.estado=D.estado;render();toast('Estado: '+o.estado);return;}
@@ -1739,6 +1743,8 @@ document.addEventListener('change',e=>{const t=e.target,D=t.dataset; if(D.dlf){s
   if(t.id==='f-fotocob'&&t.files.length){ const T=tierObj(); const files=[...t.files].slice(0,4-T.fotosCob.length); let left=files.length; if(!left){toast('Máximo 4 fotos'); return;}
     files.forEach(file=>{const r=new FileReader(); r.onload=()=>achicar(r.result,u=>{T.fotosCob.push(u); if(--left===0){render(); toast('Foto de la cobertura agregada');}}); r.readAsDataURL(file);}); return; }
   if(D.check){ draft[D.check]=t.checked; return; }
+  if(t.id==='f-fotonota'&&t.files.length){ const o=orders.find(x=>x.folio===state.sel); if(!o) return; o.fotos=o.fotos||[]; const files=[...t.files].slice(0,6-o.fotos.length); let left=files.length; if(!left){toast('Máximo 6 fotos'); return;}
+    files.forEach(file=>{const r=new FileReader(); r.onload=()=>achicar(r.result,u=>{o.fotos.push(u); if(--left===0){save(); render(); toast(files.length>1?'Fotos agregadas al pedido':'Foto agregada al pedido');}}); r.readAsDataURL(file);}); return; }
   if(t.id==='f-foto'&&t.files.length){ const T=tierObj(); const files=[...t.files].slice(0,4-T.fotos.length); let left=files.length; if(!left){toast('Máximo 4 fotos'); return;}
     files.forEach(file=>{const r=new FileReader(); r.onload=()=>achicar(r.result,u=>{T.fotos.push(u); if(--left===0){render(); toast(files.length+(files.length>1?' fotos agregadas':' foto agregada'));}}); r.readAsDataURL(file);}); return; }
   if(D.edn){const i=itemOf(D.edn,D.id); const v=t.value.trim(); if(v){const parts=v.split(' · '); i.n=parts[0]; if(parts[1]!==undefined) i.r=parts.slice(1).join(' · '); else delete i.r; toast('Guardado');} else t.value=i.n; return;}
