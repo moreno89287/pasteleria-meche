@@ -529,7 +529,9 @@ function migrarSinCargo(){ /* una sola vez (2026-12-16): pisos, altura y forma s
   Object.entries(gratis).forEach(([k,ns])=>{ const c=CAT.find(x=>x.key===k); if(!c||c.sinc) return; c.items.forEach(i=>{ if(!ns||ns.includes(i.n)) i.p=0; }); if(k==='relleno') c.items=c.items.filter(i=>i.n!=='Queso crema'); /* queso crema se captura en Otro relleno con su precio */ c.sinc=1; });
   const cb=CAT.find(x=>x.key==='cob'); if(cb&&!cb.sinc){ cb.items=cb.items.filter(i=>i.n!=='Cajeta'&&i.n!=='Queso crema'); cb.sinc=1; } }
 function migrarAdornoLibre(){ /* una sola vez (2026-12-16): los adornos ya no tienen precio fijo; se eligen los tipos y se escribe el total en $ */
-  const c=CAT.find(x=>x.key==='adorno'); if(c&&!c.libre){ c.libre=1; c.items.forEach(i=>i.p=0); } }
+  const c=CAT.find(x=>x.key==='adorno'); if(c&&!c.libre){ c.libre=1; c.items.forEach(i=>i.p=0); }
+  /* cobertura = sabor; lo personalizado (fotos, notas) va en Decoración: se apaga la opción Personalizado (no se borra para que los pedidos viejos la sigan mostrando) */
+  const cb=CAT.find(x=>x.key==='cob'); if(cb&&!cb.sinPers){ cb.items.forEach(i=>{ if(i.foto) i.on=false; }); cb.sinPers=1; } }
 function migrarCat(){ if(CAT){ migrarSinCargo(); migrarAdornoLibre(); } const pc=CAT&&CAT.find(x=>x.key==='pan'); if(pc&&pc.sel!=='multi'){ pc.sel='multi'; pc.max=2; } if(pc&&!pc.hint) pc.hint=(JSON.parse(BASE_CAT).find(x=>x.key==='pan')||{}).hint;
   const tc=CAT&&CAT.find(x=>x.key==='tamC'); if(tc&&!tc.p210){ /* una sola vez: precios nuevos por kilo; después la dueña puede editarlos */
     tc.items.forEach(i=>{ if(i.kg) i.p=precioKg(Math.round(i.kg*4)); }); tc.p210=1; }
@@ -552,7 +554,7 @@ let CAT = [
   {key:'forma',step:1,num:4,label:'Forma del pan',sel:'one',req:true,only:['Clásico'],fixedNote:'ya tiene su forma de molde.',items:[it('Redondo',0),it('Cuadrado',0),it('Rectangular',0),it('Corazón',0),it('Estrella',0)],sinc:1},
   {key:'pan',step:2,num:5,label:'Sabor del pan',sel:'multi',max:2,req:true,hint:'Elige 1 sabor, o 2 para combinarlos (por ejemplo vainilla y chocolate). Se cobra el sabor de mayor precio.',items:[it('Chocolate',0),it('Vainilla',0),it('Marmoleado',20),it('Red velvet',60),it('Nuez',70),it('Naranja',30)]},
   {key:'relleno',step:2,num:6,label:'Relleno',sel:'multi',max:2,req:true,only:['Clásico'],fixedNote:'no lleva relleno.',items:[it('Crema pastelera',0),it('Cajeta',0),it('Fresa',0),it('Durazno',0)],sinc:1},
-  {key:'cob',step:2,num:7,label:'Cobertura',sel:'one',req:true,sinc:1,items:[it('Moka',60),it('Betún de chocolate',60),it('Betún blanco',0),it('Vainilla',0),it('Crema pastelera',50),it('Fondant',200),it('Personalizado',0,{foto:true,r:'Con foto de referencia'})]},
+  {key:'cob',step:2,num:7,label:'Cobertura',sel:'one',req:true,sinc:1,items:[it('Moka',60),it('Betún de chocolate',60),it('Betún blanco',0),it('Vainilla',0),it('Crema pastelera',50),it('Fondant',200)]},
   {key:'color',step:3,num:8,label:'Colores',sel:'color',max:4,items:[it('Rosa pastel',0,{c:'#F6B8C8'}),it('Lavanda',0,{c:'#C3D6FA'}),it('Azul cielo',0,{c:'#9CCBEB'}),it('Azul petróleo',0,{c:'#2F7894'}),it('Menta',0,{c:'#AEE3CF'}),it('Amarillo',0,{c:'#F7DD72'}),it('Durazno',0,{c:'#F9C9A4'}),it('Rojo',0,{c:'#D6453D'}),it('Blanco',0,{c:'#FFFFFF'}),it('Dorado',0,{c:'#D9B45A'}),it('Plateado',0,{c:'#C0C4CC'}),it('Chocolate',0,{c:'#6B4330'}),it('Negro',0,{c:'#222222'})]},
   {key:'adorno',step:3,num:8,label:'Adornos',sel:'multi',max:11,libre:1,items:[it('Topper de papel',0),it('Topper acrílico',0),it('Topper MDF',0),it('Impresión comestible de arroz',0),it('Impresión comestible de azúcar',0),it('Oblea',0),it('Flor natural',0),it('Flor artificial',0),it('Galletas',0),it('Figuras decorativas',0),it('Fruta natural',0)]},
   {key:'comp',step:4,num:9,label:'Complementos',sel:'qty',items:[it('Velas de número',25),it('Velas de figuras',35),it('Bengalas',15)]},
