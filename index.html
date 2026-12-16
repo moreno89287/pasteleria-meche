@@ -522,8 +522,9 @@ function migrarCat(){ const pc=CAT&&CAT.find(x=>x.key==='pan'); if(pc&&pc.sel!==
     TARTA_VASCA().filter(t=>t.r==='c/u').forEach(t=>{const i=c.items.find(x=>x.id===t.id); if(i) Object.assign(i,{n:t.n,p:t.p,r:t.r,g:t.g,on:true});});
     c.tv2=1; }
   if(!c.molde) migrarMolde(c);
-  if(!c.items.some(i=>i.id==='pg1')){ const k=c.items.findIndex(i=>i.g==='Pan de elote'); c.items.splice(k<0?0:k+1,0,PAN_GUAYABA()); }
-  const tv=TARTA_VASCA().filter(t=>!c.items.some(i=>i.id===t.id)); if(tv.length){ const k=c.items.findIndex(i=>i.id==='tv3'); if(k<0) c.items.push(...tv); else c.items.splice(k,0,...tv); } }
+  /* altas de una sola vez (marcadas): si después la dueña borra el postre, no vuelve a aparecer */
+  if(!c.pg1){ if(!c.items.some(i=>i.id==='pg1')){ const k=c.items.findIndex(i=>i.g==='Pan de elote'); c.items.splice(k<0?0:k+1,0,PAN_GUAYABA()); } c.pg1=1; }
+  if(!c.tv5){ const tv=TARTA_VASCA().filter(t=>!c.items.some(i=>i.id===t.id)); if(tv.length){ const k=c.items.findIndex(i=>i.id==='tv3'); if(k<0) c.items.push(...tv); else c.items.splice(k,0,...tv); } c.tv5=1; } }
 let CAT = [
   {key:'tipo',step:1,num:2,label:'Tipo de pastel',sel:'one',req:true,items:[it('Clásico',0)]},
   {key:'tamC',step:1,num:2,label:'Cantidad en kilos',sel:'one',ui:'select',req:true,base:true,baseLabel:'Pastel clásico',only:['Clásico'],items:CLASICO},
@@ -1466,7 +1467,9 @@ function nubeEscuchar(){
 async function entrar(user){
   NUBE.on=true; NUBE.usado=true; NUBE.user=user; NUBE.listo=false; ocultarLogin();
   const c=leerCache(user.id);
-  if(c){ orders=c.orders||[]; quotes=c.quotes||[]; CAT=c.cat||JSON.parse(BASE_CAT); migrarCat(); uid=Math.max(uid,c.uid||0); if(c.aj) AJ=c.aj; NUBE.snapP=new Map(c.sp||[]); NUBE.snapQ=new Map(c.sq||[]); NUBE.snapCat=c.sc||''; }
+  if(c){ orders=c.orders||[]; quotes=c.quotes||[]; CAT=c.cat||JSON.parse(BASE_CAT); uid=Math.max(uid,c.uid||0); if(c.aj) AJ=c.aj; NUBE.snapP=new Map(c.sp||[]); NUBE.snapQ=new Map(c.sq||[]); NUBE.snapCat=c.sc||'';
+    /* Lo que cambie la migración no es un cambio de la dueña: no debe subirse encima del catálogo de la nube (borraba precios editados en otro equipo) */
+    const editado=!NUBE.snapCat||H(catJSON())!==NUBE.snapCat; migrarCat(); if(!editado) NUBE.snapCat=H(catJSON()); }
   else { orders=[]; quotes=[]; CAT=JSON.parse(BASE_CAT); AJ={cap:5,ant:50}; NUBE.snapP=new Map(); NUBE.snapQ=new Map(); NUBE.snapCat=''; }
   draft=freshOrder(); state.step=0; state.tier=0; state.mode='pedido'; if(['nota','cotdet','nuevo'].includes(state.view)) state.view='agenda';
   nubeNext(); render(); badge();
@@ -1684,7 +1687,7 @@ document.addEventListener('click',e=>{
     render(); toast(n+' eliminado'); return;}
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('add-')){const k=e.target.id.replace(/^add-[npc]-/,''); const btn=document.querySelector(`[data-edadd="${k}"]`); if(btn){e.preventDefault(); btn.click();}} });
-document.addEventListener('input',e=>{const t=e.target; if(t.dataset.pd!==undefined){draft.pisosDiseno=draft.pisosDiseno||{}; draft.pisosDiseno[t.dataset.pd]=t.value; return;} if(t.dataset.tf){tierObj()[t.dataset.tf]=t.dataset.tf==='cobPrecio'?Math.max(0,+t.value||0):t.value; if(t.dataset.tf==='cobPrecio') refreshQuote(); if(t.dataset.tf==='mensaje'||t.dataset.tf==='tematica') refreshCake(); return;} const f=t.dataset.f; if(!f) return; draft[f]=t.hasAttribute('data-num')?Math.max(0,+t.value||0):t.value; if(f==='desc'||f==='descMotivo') refreshQuote(); });
+document.addEventListener('input',e=>{const t=e.target; if(t.dataset.edp){ /* el precio se guarda mientras se escribe (antes solo al salir del campo y se perdía si se cerraba la app) */ const i=itemOf(t.dataset.edp,t.dataset.id); if(i&&t.value!==''){ i.p=Math.max(0,+t.value||0); clearTimeout(save.h); save.h=setTimeout(save,700); } return; } if(t.dataset.pd!==undefined){draft.pisosDiseno=draft.pisosDiseno||{}; draft.pisosDiseno[t.dataset.pd]=t.value; return;} if(t.dataset.tf){tierObj()[t.dataset.tf]=t.dataset.tf==='cobPrecio'?Math.max(0,+t.value||0):t.value; if(t.dataset.tf==='cobPrecio') refreshQuote(); if(t.dataset.tf==='mensaje'||t.dataset.tf==='tematica') refreshCake(); return;} const f=t.dataset.f; if(!f) return; draft[f]=t.hasAttribute('data-num')?Math.max(0,+t.value||0):t.value; if(f==='desc'||f==='descMotivo') refreshQuote(); });
 document.addEventListener('change',e=>{const t=e.target,D=t.dataset; if(D.dlf){state[D.dlf]=t.value; render(); return;}
   if(D.f){ draft[D.f]=D.num!==undefined?Math.max(0,+t.value||0):t.value; if(D.f==='fecha'||D.f==='desc') render(); return; }
   if(D.pickselect){ setOne(catOf(D.pickselect),t.value); render(); return; }
