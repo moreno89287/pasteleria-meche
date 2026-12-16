@@ -105,6 +105,7 @@ input[type=text],input[type=tel],input[type=date],input[type=number],select,text
 textarea{min-height:70px;resize:vertical}
 .drop{border:1.5px dashed var(--line);border-radius:14px;padding:16px;color:var(--muted);text-align:center;display:block;cursor:pointer}
 .nav-btns{display:flex;justify-content:space-between;gap:10px;margin-top:24px}
+.guardar-cat{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;box-shadow:0 6px 24px rgba(0,0,0,.12)}.guardar-cat .sub{font-size:13px}.guardar-cat .btn{flex:none}
 .quote{position:sticky;top:20px}
 .quote h2{font-size:18px}
 .lines{margin:12px 0;display:flex;flex-direction:column;gap:7px;font-size:14px}
@@ -1307,7 +1308,19 @@ function renderCatalogo(){
       <button class="del" data-eddel="${c.key}" data-id="${i.id}" aria-label="Eliminar ${esc(i.n)}">×</button></div>`).join('')}
     <div class="ed-add"><input type="text" id="add-n-${c.key}" placeholder="${c.sel==='color'?'Nuevo color':c.base?'Ej. 6 kg · 60 a 72 porciones':'Nueva opción'}">${c.sel==='color'?`<input type="color" id="add-c-${c.key}" value="#C3D6FA" style="height:38px;padding:2px">`:`<input type="number" id="add-p-${c.key}" min="0" step="10" placeholder="Precio">`}<button class="btn" data-edadd="${c.key}">Agregar</button></div>
   </div>`).join('')}</div>
-  <p class="sub" style="margin-top:16px;font-size:13px">La casilla apaga una opción sin borrarla (por ejemplo, fruta fuera de temporada). Los pedidos ya guardados conservan su precio.</p>`;
+  <p class="sub" style="margin-top:16px;font-size:13px">La casilla apaga una opción sin borrarla (por ejemplo, fruta fuera de temporada). Los pedidos ya guardados conservan su precio.</p>
+  <div class="panel guardar-cat"><span class="sub" id="cat-est">${NUBE.on?'Los cambios se guardan solos; este botón confirma que ya quedaron en línea para todos los equipos.':'Los cambios se guardan en este equipo.'}</span><button class="btn" data-guardarcat>Guardar cambios</button></div>`;
+}
+async function guardarCatalogo(btn){ /* botón "Guardar cambios": aplica el campo que se está editando y confirma que llegó a la nube */
+  const a=document.activeElement; if(a&&a.blur) a.blur();
+  const est=document.getElementById('cat-est'), msg=t=>{ if(est) est.textContent=t; };
+  if(!NUBE.on){ save(); msg('Cambios guardados en este equipo.'); toast('Cambios guardados'); return; }
+  btn.disabled=true; msg('Guardando…'); save();
+  for(let n=0;n<40&&(NUBE.busy||!NUBE.listo);n++) await new Promise(r=>setTimeout(r,250));
+  await nubeSync(); for(let n=0;n<40&&NUBE.busy;n++) await new Promise(r=>setTimeout(r,250));
+  btn.disabled=false;
+  if(!pendientes().cat){ const h=new Date().toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'}); msg('Guardado en línea a las '+h.replace(/\.$/,'')+'. Ya se ve en todos los equipos.'); toast('Cambios guardados en línea'); }
+  else { msg(navigator.onLine?'No se pudo guardar en línea. Vuelve a tocar Guardar cambios en un momento.':'Sin internet: los cambios quedan en este equipo y se suben solos al volver la conexión.'); toast('Aún no se guardó en línea'); }
 }
 function renderMarca(){
   if(!esAdmin()) return renderEquipo();
@@ -1608,6 +1621,7 @@ function refreshQuote(){ if(state.view!=='nuevo') return; const q=document.query
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,tr[data-open]'); if(!b) return;
   const D=b.dataset;
+  if(b.hasAttribute('data-guardarcat')){ guardarCatalogo(b); return; }
   if(D.go){ if(D.go==='nuevo'&&(state.view!=='nuevo'||state.mode==='cot')){ if(state.mode==='cot'){draft=freshOrder();} state.mode='pedido'; state.step=0; state.tier=0; } go(D.go); return; }
   if(b.hasAttribute('data-newcot')){ if(state.mode!=='cot'||draft.fromCot) draft=freshOrder(); state.mode='cot'; state.step=0; state.tier=0; go('nuevo'); return; }
   if(D.cot){state.selCot=D.cot; go('cotdet'); return;}
