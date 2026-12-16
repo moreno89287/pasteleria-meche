@@ -639,7 +639,7 @@ function vis(c,d){ d=d||draft; if(c.key==='cupdeco') return false; if(d.soloPost
 const pisosN = d => {const c=catOf('pisos'); return c&&vis(c,d)?Math.max(1,parseInt(nameOf('pisos',d.sel.pisos))||1):1;};
 const baseCat = d => CAT.find(c=>c.base&&vis(c,d));
 const tamTxt = d => {const c=baseCat(d); return c?nameOf(c.key,d.tiers[0].sel[c.key]):'';};
-const sigOf = d => JSON.stringify([d.tiers[0].sel,d.sel,+d.tiers[0].cobPrecio||0,!!d.soloPostres,otroRelOf(d),+d.tiers[0].otroRelPrecio||0,+d.tiers[0].adornoPrecio||0]);
+const sigOf = d => JSON.stringify([d.tiers[0].sel,d.sel,+d.tiers[0].cobPrecio||0,!!d.soloPostres,otroRelOf(d),+d.tiers[0].otroRelPrecio||0,+d.tiers[0].adornoPrecio||0,+d.tiers[0].disenoPrecio||0]);
 const adornosOf = d => { const c=catOf('adorno'); return !SOLO(d)&&c&&c.libre&&vis(c,d)?(d.tiers[0].sel.adorno||[]).map(id=>nameOf('adorno',id)).filter(Boolean):[]; };
 const otroRelOf = d => !SOLO(d)&&vis(catOf('relleno'),d)?String(d.tiers[0].otroRel||'').trim():'';
 const rellenosTxt = (s,d) => [...(s.relleno||[]).map(r=>nameOf('relleno',r)),otroRelOf(d)].filter(Boolean).join(', ');
@@ -648,7 +648,7 @@ const isPers = d => !!(itemOf('cob',d.tiers[0].sel.cob)||{}).foto;
 function freshTier(){
   return {sel:{tipo:firstId('tipo','Clásico'),tamC:firstId('tamC','1 kg'),forma:firstId('forma','Redondo'),pan:[firstId('pan','Vainilla')],relleno:[firstId('relleno','Fresa')],cob:firstId('cob','Betún blanco'),
     color:[firstId('color','Rosa pastel'),firstId('color','Blanco')],adorno:[]},
-    tematica:'',mensaje:'',mensajeColor:'Igual al diseño',mensajeColorOtro:'Blanco',mensajeLugar:'Sobre el pastel',fotos:[],fotosCob:[],cobDetalle:'',cobPrecio:0,otroRel:'',otroRelPrecio:0,adornoPrecio:0,notasDeco:''};
+    tematica:'',mensaje:'',mensajeColor:'Igual al diseño',mensajeColorOtro:'Blanco',mensajeLugar:'Sobre el pastel',fotos:[],fotosCob:[],cobDetalle:'',cobPrecio:0,otroRel:'',otroRelPrecio:0,adornoPrecio:0,disenoPrecio:0,notasDeco:''};
 }
 function freshOrder(){
   return {nombre:'',tel:'',correo:'',ocasion:'Cumpleaños',festejado:'',edad:'',origen:'Recomendación',aviso:true,
@@ -776,6 +776,7 @@ function quoteLines(d){
   if(otroRelOf(d)) L.push(['Relleno: '+otroRelOf(d),Math.max(0,+t.otroRelPrecio||0)]);
   if(isPers(d)&&!SOLO(d)&&+t.cobPrecio>0) L.push(['Cobertura personalizada',+t.cobPrecio]);
   const ad=adornosOf(d); if(ad.length&&+t.adornoPrecio>0) L.push(['Adornos: '+ad.join(', '),+t.adornoPrecio]);
+  if(!SOLO(d)&&+t.disenoPrecio>0) L.push(['Diseño personalizado',+t.disenoPrecio]);
   const nc=nCup(d); if(nc) (d.sel.cupdeco||[]).forEach(id=>{const i=itemOf('cupdeco',id); if(i&&i.on) L.push(['Cupcakes · '+i.n+' × '+nc,i.p*nc]);});
   CAT.filter(c=>c.step>4&&vis(c,d)).forEach(c=>addCat(c,d.sel[c.key],'',L));
   return disc(L);
@@ -911,7 +912,8 @@ function stepBody(){
       ${t.mensajeColor==='Color diferente'?`<div class="group row2">${selT('f-mcolor2','mensajeColorOtro','¿Qué color?',['Blanco','Negro','Dorado','Plateado','Rosa','Azul','Rojo','Lila'])}<span></span></div>`:''}
       ${n>1?`<div class="group"><span class="label">Diseño de cada piso <small>· opcional</small></span>${Array.from({length:n},(_,i)=>`<label class="field" style="margin-top:8px"><span class="sub" style="font-size:13px">Piso ${i+1}${i===0?' (base)':i===n-1?' (arriba)':''}</span><input type="text" id="f-pd-${i}" data-pd="${i}" value="${esc((d.pisosDiseno||{})[i]||'')}" placeholder="Ej. Flores lavanda, liso con perlas"></label>`).join('')}</div>`:''}
       <div class="group"><span class="label">Fotos de referencia <small>· hasta 4</small></span><label class="drop" for="f-foto">Agregar fotos que trae el cliente<br><small>Desde la galería o la cámara de la tablet</small></label><input type="file" id="f-foto" accept="image/*" multiple hidden>
-        ${t.fotos.length?`<div class="thumbs">${t.fotos.map((src,i)=>`<figure><img src="${src}" alt="Referencia ${i+1}"><button data-delfoto="${i}" aria-label="Quitar foto ${i+1}">✕</button></figure>`).join('')}</div>`:''}</div>
+        ${t.fotos.length?`<div class="thumbs">${t.fotos.map((src,i)=>`<figure><img src="${src}" alt="Referencia ${i+1}"><button data-delfoto="${i}" aria-label="Quitar foto ${i+1}">✕</button></figure>`).join('')}</div>`:''}
+        <div class="row2" style="margin-top:12px"><label class="field"><span class="label">Costo del diseño personalizado <small>· opcional</small></span><input type="number" min="0" step="10" id="f-disp-${state.tier}" data-tf="disenoPrecio" value="${t.disenoPrecio||''}" placeholder="$0"></label><p class="sub" style="font-size:13px;align-self:end">Si el diseño de la foto cuesta extra, escribe aquí cuánto. Se suma al total.</p></div></div>
       <div class="group"><label class="field"><span class="label">Notas de diseño <small>· opcional</small></span><textarea id="f-ndeco-${state.tier}" data-tf="notasDeco" placeholder="Ej. Como la foto 1 pero en tonos lavanda">${esc(t.notasDeco)}</textarea></label></div>`; }
     case 4: return `<h2>${SOLO(d)?'Postres':'Complementos y postres'}</h2><p class="sub">${SOLO(d)?'Elige cuántos de cada uno.':'Lo que se suma al pastel, y postres para acompañar.'}</p>${SOLO(d)?catBlock(catOf('postres'))+cupDesignHTML(d)+cajasHTML(d)+alergHTML()+catBlock(catOf('comp')):(cats(4)||'<p class="sub">No hay complementos activos en el catálogo.</p>')+cupDesignHTML(d)+cajasHTML(d)}`;
     case 5: { if(state.mode==='cot') return cotEntrega(d); const n=orders.filter(o=>o.fecha===d.fecha).length; return `<h2>Entrega</h2>
@@ -1280,6 +1282,13 @@ function pdfEntregas(){
 }
 
 /* ---------- Nota ---------- */
+const disenoOf = o => ((o.lines||[]).find(l=>l[0]==='Diseño personalizado')||[0,0])[1];
+function setDiseno(o,v){ /* cambia el costo del diseño en un pedido ya guardado y recalcula total y saldo */
+  if(!o.lines) o.lines=[[o.desc,o.total]];
+  o.lines=o.lines.filter(l=>l[0]!=='Diseño personalizado'); const k=o.lines.findIndex(l=>l[1]<0&&/^Descuento/.test(l[0]));
+  if(v>0){ if(k<0) o.lines.push(['Diseño personalizado',v]); else o.lines.splice(k,0,['Diseño personalizado',v]); }
+  o.total=Math.max(0,o.lines.reduce((s,l)=>s+l[1],0));
+  if(o.pay==='full'&&o.pagado<o.total) o.pay='dep'; if(o.pagado>=o.total&&o.total>0) o.pay='full'; }
 function noteHTML(o){
   return `<div class="note"><img src="${LOGO}" alt="Pastelería Meche"><div class="folio">PEDIDO ${o.folio}</div>
     <h3>Cliente</h3><dl><dt>Nombre</dt><dd>${esc(o.cliente)}</dd><dt>Entrega</dt><dd>${fmtDate(o.fecha)}, ${o.hora} · ${esc(o.entregaTxt||o.entrega)}</dd>${o.dir?`<dt>Dirección</dt><dd>${esc(o.dir)}</dd>`:''}</dl>
@@ -1311,7 +1320,8 @@ function renderNota(){
       <div class="panel"><h2>Estado</h2><div class="opts">${['Cotizado','Confirmado','En producción','Listo','Entregado'].map(s=>`<button class="opt" data-estado="${s}" aria-pressed="${o.estado===s}">${s}</button>`).join('')}</div></div>
       <div class="panel"><h2>Fotos de referencia</h2><p class="sub" style="margin-bottom:12px">Agrega o quita fotos del diseño de este pedido.</p>
         ${(o.fotos||[]).length?`<div class="thumbs" style="margin-bottom:12px">${o.fotos.map((src,i)=>`<figure><img src="${src}" alt="Referencia ${i+1}"><button data-delfotonota="${i}" aria-label="Quitar foto ${i+1}">✕</button></figure>`).join('')}</div>`:''}
-        ${(o.fotos||[]).length<6?`<label class="drop" for="f-fotonota">Agregar foto de referencia<br><small>Desde la galería o la cámara</small></label><input type="file" id="f-fotonota" accept="image/*" multiple hidden>`:'<p class="sub" style="font-size:13px">Máximo 6 fotos.</p>'}</div>
+        ${(o.fotos||[]).length<6?`<label class="drop" for="f-fotonota">Agregar foto de referencia<br><small>Desde la galería o la cámara</small></label><input type="file" id="f-fotonota" accept="image/*" multiple hidden>`:'<p class="sub" style="font-size:13px">Máximo 6 fotos.</p>'}
+        <label class="field" style="margin-top:12px;max-width:260px"><span class="label">Costo del diseño personalizado</span><input type="number" min="0" step="10" id="f-disnota" value="${disenoOf(o)||''}" placeholder="$0"></label></div>
       ${o.notas?`<div class="panel"><h2>Notas internas</h2><p class="sub">${esc(o.notas)}</p></div>`:''}
       ${o.total-o.pagado>0?`<div class="panel"><h2>Cobrar saldo</h2><p class="sub" style="margin-bottom:12px">Falta ${money(o.total-o.pagado)}.</p><button class="btn" data-cobrar="${o.folio}">Registrar pago de ${money(o.total-o.pagado)}</button></div>`:`<div class="panel"><h2>Pago</h2><span class="pill p-paid">Pagado completo</span></div>`}
     </div></div>`;
@@ -1743,6 +1753,7 @@ document.addEventListener('change',e=>{const t=e.target,D=t.dataset; if(D.dlf){s
   if(t.id==='f-fotocob'&&t.files.length){ const T=tierObj(); const files=[...t.files].slice(0,4-T.fotosCob.length); let left=files.length; if(!left){toast('Máximo 4 fotos'); return;}
     files.forEach(file=>{const r=new FileReader(); r.onload=()=>achicar(r.result,u=>{T.fotosCob.push(u); if(--left===0){render(); toast('Foto de la cobertura agregada');}}); r.readAsDataURL(file);}); return; }
   if(D.check){ draft[D.check]=t.checked; return; }
+  if(t.id==='f-disnota'){ const o=orders.find(x=>x.folio===state.sel); if(!o) return; const v=Math.max(0,Math.round(+t.value||0)); if(v===disenoOf(o)) return; setDiseno(o,v); save(); render(); toast(v?'Costo del diseño: '+money(v)+'. Nuevo total '+money(o.total):'Costo del diseño quitado'); return; }
   if(t.id==='f-fotonota'&&t.files.length){ const o=orders.find(x=>x.folio===state.sel); if(!o) return; o.fotos=o.fotos||[]; const files=[...t.files].slice(0,6-o.fotos.length); let left=files.length; if(!left){toast('Máximo 6 fotos'); return;}
     files.forEach(file=>{const r=new FileReader(); r.onload=()=>achicar(r.result,u=>{o.fotos.push(u); if(--left===0){save(); render(); toast(files.length>1?'Fotos agregadas al pedido':'Foto agregada al pedido');}}); r.readAsDataURL(file);}); return; }
   if(t.id==='f-foto'&&t.files.length){ const T=tierObj(); const files=[...t.files].slice(0,4-T.fotos.length); let left=files.length; if(!left){toast('Máximo 4 fotos'); return;}
