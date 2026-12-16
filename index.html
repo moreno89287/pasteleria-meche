@@ -506,11 +506,20 @@ const PAN_GUAYABA = () => ({id:'pg1',n:'Pan de guayaba individual',p:60,on:true,
 const TARTA_VASCA = () => [['tv1','Tarta vasca individual · guayaba',60,'c/u'],['tv2','Tarta vasca individual · plátano con Nutella',60,'c/u'],['tv5','Tarta vasca individual · plátano sin Nutella',60,'c/u'],['tv3','Tarta vasca grande · guayaba con leche dulce',480,'entera'],['tv4','Tarta vasca grande · plátano con Nutella',520,'entera']].map(([id,n,p,r])=>({id,n,p,on:true,r,g:'Tarta vasca'}));
 /* Chocoflan, tres leches y zanahoria (2026-12-16): ya no son tipo de pastel; se venden en Postres por porción (individual, mediano, grande). Ids fijos para migrar igual en todos los equipos */
 const POSTRES_MOLDE = () => [['cf1','Chocoflan individual',70,'1 porción','Chocoflan'],['cf2','Chocoflan mediano',380,'8 a 10 porciones','Chocoflan'],['cf3','Chocoflan grande',620,'14 a 16 porciones','Chocoflan'],
-  ['tl1','Pastel de tres leches individual',65,'1 porción','Pastel de tres leches'],['tl2','Pastel de tres leches mediano',450,'10 a 12 porciones','Pastel de tres leches'],['tl3','Pastel de tres leches grande',700,'18 a 20 porciones','Pastel de tres leches'],
+  ['tl1','Pastel de tres leches individual',65,'1 porción','Pastel de tres leches'],['tl4','Pastel de tres leches chico',280,'6 a 8 porciones','Pastel de tres leches'],['tl2','Pastel de tres leches mediano',450,'10 a 12 porciones','Pastel de tres leches'],['tl3','Pastel de tres leches grande',700,'18 a 20 porciones','Pastel de tres leches'],
   ['zn1','Pastel de zanahoria individual',70,'1 porción','Pastel de zanahoria'],['zn2','Pastel de zanahoria mediano',420,'8 a 10 porciones','Pastel de zanahoria'],['zn3','Pastel de zanahoria grande',680,'14 a 16 porciones','Pastel de zanahoria']].map(([id,n,p,r,g])=>({id,n,p,on:true,r,g}));
+/* Gelatinas por tamaño (2026-12-16): mosaico y yoghurt chica/grande; Ferrero Rocher chica/mediana/grande. Ids fijos para migrar igual en todos los equipos (precios de ejemplo) */
+const GELATINAS = () => [['gm1','Gelatina mosaico chica',120],['gm2','Gelatina mosaico grande',180],['gy1','Gelatina de yoghurt chica',130],['gy2','Gelatina de yoghurt grande',200],['gf1','Gelatina Ferrero Rocher chica',160],['gf2','Gelatina Ferrero Rocher mediana',210],['gf3','Gelatina Ferrero Rocher grande',260]].map(([id,n,p])=>({id,n,p,on:true,r:'entera',g:'Gelatina'}));
+function migrarGel(c){ /* una sola vez: cambia las 3 gelatinas sin tamaño por sus tamaños; la grande conserva el precio que ya tenía la gelatina */
+  const viejo={gm:'Gelatina mosaico',gy:'Gelatina de yoghurt',gf:'Gelatina Ferrero Rocher'};
+  const nuevos=GELATINAS().filter(t=>!c.items.some(i=>i.id===t.id)).map(t=>{ const oi=c.items.find(i=>i.n===viejo[t.id.slice(0,2)]); if(oi&&oi.p&&/grande$/.test(t.n)) t.p=oi.p; if(oi&&oi.on===false) t.on=false; return t; });
+  let k=c.items.findIndex(i=>Object.values(viejo).includes(i.n)); if(k<0){ k=c.items.findIndex(i=>i.g==='Cheesecake'); }
+  c.items=c.items.filter(i=>!Object.values(viejo).includes(i.n));
+  if(nuevos.length){ if(k<0||k>c.items.length) c.items.push(...nuevos); else c.items.splice(k,0,...nuevos); }
+  c.gel=1; }
 function migrarMolde(c){ /* una sola vez: pasa los 3 pasteles de molde a Postres conservando el precio que tenía cada tamaño */
   const old={cf:'tamCF',tl:'tamTL',zn:'tamZ'}, tam=['Individual','Mediano','Grande'];
-  const nuevos=POSTRES_MOLDE().filter(t=>!c.items.some(i=>i.id===t.id)).map(t=>{ const oc=CAT.find(x=>x.key===old[t.id.slice(0,2)]), oi=oc&&oc.items.find(i=>i.n===tam[+t.id[2]-1]); if(oi&&oi.p) t.p=oi.p; return t; });
+  const nuevos=POSTRES_MOLDE().filter(t=>!c.items.some(i=>i.id===t.id)).map(t=>{ const oc=CAT.find(x=>x.key===old[t.id.slice(0,2)]), oi=oc&&oc.items.find(i=>i.n===(t.id==='tl4'?'Chico':tam[+t.id[2]-1])); if(oi&&oi.p) t.p=oi.p; return t; });
   if(nuevos.length){ const k=c.items.findIndex(i=>i.g==='Cheesecake'); if(k<0) c.items.push(...nuevos); else c.items.splice(k+1,0,...nuevos); }
   CAT=CAT.filter(x=>!['tamCF','tamTL','tamZ'].includes(x.key));
   const tp=CAT.find(x=>x.key==='tipo'); if(tp){ tp.items=tp.items.filter(i=>!['Chocoflan','Tres leches','Zanahoria'].includes(i.n)); if(!tp.items.length) tp.items.push(JSON.parse(BASE_CAT).find(x=>x.key==='tipo').items[0]); }
@@ -523,6 +532,9 @@ function migrarCat(){ const pc=CAT&&CAT.find(x=>x.key==='pan'); if(pc&&pc.sel!==
     TARTA_VASCA().filter(t=>t.r==='c/u').forEach(t=>{const i=c.items.find(x=>x.id===t.id); if(i) Object.assign(i,{n:t.n,p:t.p,r:t.r,g:t.g,on:true});});
     c.tv2=1; }
   if(!c.molde) migrarMolde(c);
+  if(!c.gel) migrarGel(c);
+  if(!c.tl4){ /* una sola vez (2026-12-16): vuelve el tres leches chico, después del individual */
+    if(!c.items.some(i=>i.id==='tl4')){ const t=POSTRES_MOLDE().find(i=>i.id==='tl4'), k=c.items.findIndex(i=>i.id==='tl1'); if(k<0) c.items.push(t); else c.items.splice(k+1,0,t); } c.tl4=1; }
   /* altas de una sola vez (marcadas): si después la dueña borra el postre, no vuelve a aparecer */
   if(!c.pg1){ if(!c.items.some(i=>i.id==='pg1')){ const k=c.items.findIndex(i=>i.g==='Pan de elote'); c.items.splice(k<0?0:k+1,0,PAN_GUAYABA()); } c.pg1=1; }
   if(!c.tv5){ const tv=TARTA_VASCA().filter(t=>!c.items.some(i=>i.id===t.id)); if(tv.length){ const k=c.items.findIndex(i=>i.id==='tv3'); if(k<0) c.items.push(...tv); else c.items.splice(k,0,...tv); } c.tv5=1; } }
@@ -544,12 +556,12 @@ let CAT = [
     PAN_GUAYABA(),
     it('Cupcake de vainilla',30,{r:'c/u',g:'Cupcakes'}),it('Cupcake de chocolate',30,{r:'c/u',g:'Cupcakes'}),
     it('Pay de queso',280,{r:'entero',g:'Pay'}),it('Pay de queso con Nutella',330,{r:'entero',g:'Pay'}),it('Pay de queso con zarzamora',310,{r:'entero',g:'Pay'}),it('Pay de nuez',340,{r:'entero',g:'Pay'}),
-    it('Gelatina mosaico',180,{r:'entera',g:'Gelatina'}),it('Gelatina de yoghurt',200,{r:'entera',g:'Gelatina'}),it('Gelatina Ferrero Rocher',260,{r:'entera',g:'Gelatina'}),
+    ...GELATINAS(),
     it('Cheesecake',380,{r:'entero',g:'Cheesecake'}),
     ...POSTRES_MOLDE(),
     it('Caja de galletas (12 pz)',240,{r:'por caja',g:'Galletas',caja:true}),
     it('Brownie clásico · 6 pz',170,{r:'paquete',g:'Brownies'}),it('Brownie clásico · 12 pz',320,{r:'paquete',g:'Brownies'}),it('Brownie con queso · 6 pz',200,{r:'paquete',g:'Brownies'}),it('Brownie con queso · 12 pz',380,{r:'paquete',g:'Brownies'}),
-    ...TARTA_VASCA()],tv2:1,molde:1},
+    ...TARTA_VASCA()],tv2:1,molde:1,gel:1,tl4:1},
   {key:'cupdeco',step:4,label:'Extras para cupcakes',sel:'multi',max:8,items:[it('Topper',8),it('Chispas de chocolate',3),it('Chispas de colores',3),it('Dip de chocolate',6),it('Perlas comestibles',4)]},
   {key:'envio',step:5,label:'Envío',sel:'one',req:true,items:[it('Recoge en tienda',0),it('Domicilio zona 1 (hasta 5 km)',50),it('Domicilio zona 2 (5 a 10 km)',90),it('Domicilio zona 3 (más de 10 km)',140)]}
 ];
@@ -578,7 +590,7 @@ let nextFolio = 150;
   const APE=['García','Hernández','López','Martínez','Pérez','Sánchez','Ramírez','Torres','Flores','Rivera','Gómez','Díaz','Cruz','Morales','Reyes','Ortiz','Castillo','Vargas'];
   const PAN=['Chocolate','Vainilla','Marmoleado','Red velvet','Nuez','Naranja'], REL=['Fresa','Cajeta','Durazno','Queso crema','Crema pastelera'], COB=['Betún blanco','Fondant','Betún de chocolate','Moka','Queso crema','Cajeta'];
   const SEAS=[.8,1.3,.95,1,1.45,1,.95,1,1.1,1,1.05,1.5];
-  const POST=[['Cupcake de vainilla',30,[6,12,24]],['Cupcake de chocolate',30,[6,12,24]],['Pay de queso',280,[1,2]],['Pay de nuez',340,[1]],['Gelatina mosaico',180,[1,2,3]],['Gelatina Ferrero Rocher',260,[1]],['Cheesecake',380,[1]],['Caja de galletas (12 pz)',240,[1,2]],['Brownie clásico · 12 pz',320,[1]],['Brownie con queso · 6 pz',200,[1,2]],['Pan de elote',180,[1,2]],['Chocoflan mediano',380,[1]],['Pastel de tres leches grande',700,[1]],['Pastel de tres leches individual',65,[6,10]],['Pastel de zanahoria mediano',420,[1]]];
+  const POST=[['Cupcake de vainilla',30,[6,12,24]],['Cupcake de chocolate',30,[6,12,24]],['Pay de queso',280,[1,2]],['Pay de nuez',340,[1]],['Gelatina mosaico grande',180,[1,2]],['Gelatina mosaico chica',120,[1,2,3]],['Gelatina de yoghurt chica',130,[1,2]],['Gelatina Ferrero Rocher mediana',210,[1]],['Cheesecake',380,[1]],['Caja de galletas (12 pz)',240,[1,2]],['Brownie clásico · 12 pz',320,[1]],['Brownie con queso · 6 pz',200,[1,2]],['Pan de elote',180,[1,2]],['Chocoflan mediano',380,[1]],['Pastel de tres leches grande',700,[1]],['Pastel de tres leches individual',65,[6,10]],['Pastel de zanahoria mediano',420,[1]]];
   const H=[];
   for(let k=400;k>=1;k--){
     const f=plus(-k), dt=new Date(f+'T12:00:00'), dow=dt.getDay();
@@ -649,7 +661,7 @@ function sampleQuotes(){
   Object.assign(c.tiers[0].sel,{tamC:idn('tamC','1 kg'),pan:[idn('pan','Chocolate')],cob:idn('cob','Cajeta')});
   const q1=makeQuote(a,'CT-0031',plus(-1)), q2=makeQuote(b,'CT-0032',plus(0)), q3=makeQuote(c,'CT-0030',plus(-9)); q3.estado='No aceptada';
   const e=freshOrder(); Object.assign(e,{nombre:'Colegio Montessori',tel:'',sinFecha:false,ocasion:'Empresa o evento',fecha:plus(8),hora:'09:00'}); e.soloPostres=true; 
-  e.sel.postres={}; e.sel.postres[idn('postres','Gelatina mosaico')]=3; e.sel.postres[idn('postres','Brownie con queso · 12 pz')]=2; e.sel.postres[idn('postres','Caja de galletas (12 pz)')]=2; e.cajas=[{arr:'uno',s:['Nutella']},{arr:'mitad',s:['Fresa','Cajeta']}];
+  e.sel.postres={}; e.sel.postres[idn('postres','Gelatina mosaico grande')]=3; e.sel.postres[idn('postres','Brownie con queso · 12 pz')]=2; e.sel.postres[idn('postres','Caja de galletas (12 pz)')]=2; e.cajas=[{arr:'uno',s:['Nutella']},{arr:'mitad',s:['Fresa','Cajeta']}];
   const q4=makeQuote(e,'CT-0033',plus(0));
   return [q3,q1,q2,q4];
 }
@@ -970,14 +982,14 @@ function treatArt(n,cols,ex){ const x=n.toLowerCase(); cols=cols||[]; ex=(ex||[]
     const pe=ex.includes('perla')?'radial-gradient(#FFFFFF 2.2px,transparent 2.6px) 2px 2px/10px 9px,':'';
     return `<i class="t-cup"${ex.includes('topper')?' style="margin-top:16px"':''}>${ex.includes('topper')?'<s class="tp"></s>':''}<b style="background:${sp}${sc}${pe}${bg}"></b><u></u></i>`; }
   if(x.startsWith('pay')) return `<i class="t-pay" style="--top:${x.includes('nutella')?'#5A3420':x.includes('zarzamora')?'#5E2750':x.includes('nuez')?'#8B5A2B':'#F6E7B8'}"></i>`;
-  if(x.startsWith('gelatina')) return `<i class="t-gel" style="background:${x.includes('mosaico')?'radial-gradient(circle at 30% 40%,#F6B8C8 0 7px,transparent 8px),radial-gradient(circle at 66% 52%,#AEE3CF 0 7px,transparent 8px),radial-gradient(circle at 45% 76%,#F7DD72 0 6px,transparent 7px),#FFF6F0':x.includes('ferrero')?'radial-gradient(circle at 50% 20%,#D9B45A 0 6px,transparent 7px),linear-gradient(to bottom,#8A5A3C,#5A3420)':'linear-gradient(to bottom,#F6B8C8 0 30%,#FFF3F6 30%)'}"></i>`;
+  if(x.startsWith('gelatina')) return `<i class="t-gel" style="${x.endsWith(' chica')?'width:48px;height:34px;':x.endsWith(' mediana')?'width:60px;height:41px;':''}background:${x.includes('mosaico')?'radial-gradient(circle at 30% 40%,#F6B8C8 0 7px,transparent 8px),radial-gradient(circle at 66% 52%,#AEE3CF 0 7px,transparent 8px),radial-gradient(circle at 45% 76%,#F7DD72 0 6px,transparent 7px),#FFF6F0':x.includes('ferrero')?'radial-gradient(circle at 50% 20%,#D9B45A 0 6px,transparent 7px),linear-gradient(to bottom,#8A5A3C,#5A3420)':'linear-gradient(to bottom,#F6B8C8 0 30%,#FFF3F6 30%)'}"></i>`;
   if(x.includes('cheesecake')) return '<i class="t-chz"></i>';
   if(x.startsWith('tarta vasca')) return '<i class="t-chz" style="background:linear-gradient(to bottom,#3B2416 0 9px,#F4DDA8 9px 34px,#C9955C 34px)"></i>';
   if(x.includes('caja de galletas')) return '<i class="t-box"><b></b><b></b><b></b></i>';
   if(x.startsWith('galleta')) { const c=x.includes('fresa')?'#D9467C':x.includes('durazno')?'#F2A65A':x.includes('nutella')?'#5A3420':x.includes('cajeta')?'#C08443':''; return `<i class="t-cookie">${c?`<b style="background:${c}"></b>`:''}</i>`; }
   if(x.startsWith('brownie')) return `<i class="t-brw ${x.includes('queso')?'q':''}"></i>`;
   if(x.includes('elote')) return '<i class="t-elote"></i>';
-  if(/^(chocoflan|pastel de tres leches|pastel de zanahoria)/.test(x)){ const w=x.includes('individual')?44:x.includes('grande')?92:72, h=x.includes('individual')?30:38;
+  if(/^(chocoflan|pastel de tres leches|pastel de zanahoria)/.test(x)){ const w=x.includes('individual')?44:x.includes('grande')?92:/ chico$/.test(x)?58:72, h=x.includes('individual')?30:38;
     const bg=x.startsWith('chocoflan')?'linear-gradient(to bottom,#E9A23B 0 40%,#5A3420 40%)':x.includes('tres leches')?'linear-gradient(to bottom,#FFFFFF 0 9px,#FFF3D6 9px)':'radial-gradient(#E58A3A 1.5px,transparent 2px) 0 0/10px 10px,linear-gradient(to bottom,#FFF8EC 0 9px,#C98A4B 9px)';
     return `<i class="t-def" style="width:${w}px;height:${h}px;border-radius:8px 8px 5px 5px;background:${bg};box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"></i>`; }
   return '<i class="t-def"></i>';
