@@ -327,6 +327,16 @@ input[type=text],input[type=tel],input[type=date],input[type=number],select,text
 /* agenda calendario */
 .cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
 .cal-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px}
+.rec{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;color:var(--ink);font:inherit;cursor:pointer}
+.rec.hoy{border-color:var(--teal)}
+.rec .ri{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--lav-soft);color:var(--teal)}
+.rec.hoy .ri{background:var(--teal);color:var(--on-teal,#fff)}
+.rec .ri svg{width:20px;height:20px}
+.rec b{display:block;font-size:15px}.rec small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.35}
+.rec.vacio{opacity:.75}
+.av-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
+.av-row input[type=time]{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface);color:var(--ink)}
 .cal-head h1{font-size:30px;margin-right:4px}
 .round{width:40px;height:40px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);font-size:18px;font-weight:700}
 .cal-head .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
@@ -1184,7 +1194,7 @@ function renderAgenda(){
   const cobrar=day.reduce((s,o)=>s+(o.total-o.pagado),0);
   const dd=new Date(state.day+'T12:00:00');
   const weekEnd=plus(6), wk=orders.filter(o=>o.fecha>=TODAY&&o.fecha<=weekEnd);
-  return topbar()+`<div class="cal-wrap"><div>
+  return topbar()+renderRecs()+`<div class="cal-wrap"><div>
     <div class="cal-head"><h1>${MONTHS[m].charAt(0).toUpperCase()+MONTHS[m].slice(1)} ${y}</h1>
       <button class="round" data-moff="-1" aria-label="Mes anterior">‹</button><button class="round" data-moff="1" aria-label="Mes siguiente">›</button>
       ${state.mOff?'<button class="tab" data-moff="0">Hoy</button>':''}
@@ -1199,6 +1209,74 @@ function renderAgenda(){
     </aside></div>`;
 }
 
+
+
+/* ---------- Recordatorios de entregas (un día antes y el mismo día) ---------- */
+const AVISO_K='meche-avisos', AVISO_HECHO_K='meche-avisos-hechos';
+const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+function avCfg(){ let c=null; try{ c=JSON.parse(lsGet(AVISO_K)||'null'); }catch(e){} return Object.assign({on:false,antes:'18:00',hoy:'08:00'},c||{}); }
+function avGuardar(c){ lsSet(AVISO_K,JSON.stringify(c)); }
+const hoyISO=()=>iso(new Date());
+const diaMas=(f,n)=>{ const d=new Date(f+'T12:00:00'); d.setDate(d.getDate()+n); return iso(d); };
+const pendientesDe=f=>orders.filter(o=>o.fecha===f&&!['Entregado','Cancelado'].includes(o.estado)).sort((a,c)=>(a.hora||'').localeCompare(c.hora||''));
+const avLista=(os,max)=>os.slice(0,max).map(o=>(o.hora?o.hora+' ':'')+o.cliente+(o.entrega==='Domicilio'?' (domicilio)':'')).join(' · ')+(os.length>max?' y '+(os.length-max)+' más':'');
+const nEnt=n=>n+(n===1?' entrega':' entregas');
+function renderRecs(){
+  const h=hoyISO(), m=diaMas(h,1), H=pendientesDe(h), M=pendientesDe(m);
+  const card=(cls,f,t,os,vacio)=>`<button class="rec ${cls}${os.length?'':' vacio'}" data-recday="${f}"><span class="ri">${BELL}</span><span style="min-width:0"><b>${t}</b><small>${os.length?esc(avLista(os,3)):vacio}</small></span></button>`;
+  return `<div class="recs" aria-label="Recordatorios de entregas">${card('hoy',h,'Hoy: '+(H.length?nEnt(H.length)+' pendiente'+(H.length===1?'':'s'):'sin entregas pendientes'),H,'Todo entregado o nada agendado para hoy.')}${card('',m,'Mañana: '+(M.length?nEnt(M.length):'sin entregas'),M,'No hay entregas agendadas para mañana.')}</div>`;
+}
+function irADia(f){
+  const a=new Date(TODAY+'T12:00:00'), b=new Date(f+'T12:00:00');
+  state.view='agenda'; state.day=f; state.mOff=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth(); render();
+  if(innerWidth<821){const dw=document.querySelector('.drawer'); if(dw) dw.scrollIntoView({behavior:'smooth',block:'start'});}
+}
+const avSoporte=()=>'Notification' in window&&'serviceWorker' in navigator;
+async function avMostrar(titulo,cuerpo,tag,dia){
+  try{ const reg=await navigator.serviceWorker.getRegistration();
+    if(reg&&reg.showNotification) return await reg.showNotification(titulo,{body:cuerpo,tag,icon:'icon-192.png',badge:'icon-192.png',data:{dia},renotify:true});
+    const n=new Notification(titulo,{body:cuerpo,tag,icon:'icon-192.png'}); n.onclick=()=>{ focus(); irADia(dia); n.close(); };
+  }catch(e){ console.warn('aviso',e); }
+}
+function avCheck(){
+  const h=hoyISO();
+  // Si la app quedó abierta desde ayer, se recarga en la agenda para que "hoy" sea el día correcto
+  if(h!==TODAY&&state.view==='agenda'&&document.visibilityState==='visible'&&!(document.getElementById('login')&&!document.getElementById('login').hidden)){ location.reload(); return; }
+  const H=pendientesDe(h);
+  if('setAppBadge' in navigator){ try{ H.length?navigator.setAppBadge(H.length):navigator.clearAppBadge(); }catch(e){} }
+  const c=avCfg(); if(!c.on||!avSoporte()||Notification.permission!=='granted') return;
+  if(NUBE.on&&!NUBE.listo) return; // espera a que lleguen los pedidos de la nube
+  let k={}; try{ k=JSON.parse(lsGet(AVISO_HECHO_K)||'{}')||{}; }catch(e){}
+  const d=new Date(), ahora=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), m=diaMas(h,1);
+  if(ahora>=c.hoy&&k.hoy!==h){ k.hoy=h; if(H.length) avMostrar('Hoy: '+nEnt(H.length),avLista(H,4),'hoy-'+h,h); }
+  if(ahora>=c.antes&&k.antes!==h){ k.antes=h; const M=pendientesDe(m); if(M.length) avMostrar('Mañana: '+nEnt(M.length),avLista(M,4),'manana-'+m,m); }
+  lsSet(AVISO_HECHO_K,JSON.stringify(k));
+}
+function panelAvisos(){
+  const c=avCfg(), p=avSoporte()?Notification.permission:'no';
+  const activo=c.on&&p==='granted';
+  let txt;
+  if(p==='no') txt=isIOS()&&!standalone()?'En iPad o iPhone primero instala la app (Compartir → “Agregar a inicio”) y ábrela desde su ícono; ahí aparece la opción de avisos.':'Este navegador no permite avisos. Los recordatorios siguen apareciendo arriba de la agenda.';
+  else if(p==='denied') txt='Los avisos están bloqueados para esta app. Permítelos en los ajustes del navegador o del equipo (Notificaciones) y vuelve a intentar.';
+  else txt=activo?'Avisos activos en este equipo. Salen a la hora elegida si la app está abierta (por ejemplo, en la PC del mostrador); si está cerrada, salen al abrirla.':'Recibe un aviso con las entregas de mañana y otro con las de hoy. Se activa por separado en cada equipo.';
+  return `<div class="panel"><h2>Avisos de entregas</h2><p class="sub" style="font-size:14px">${txt}</p>
+    ${p==='no'||p==='denied'?'':`<div class="av-row" style="margin-top:8px"><span>Un día antes, a las</span><input type="time" data-avh="antes" value="${c.antes}" aria-label="Hora del aviso un día antes"></div>
+    <div class="av-row"><span>El mismo día, a las</span><input type="time" data-avh="hoy" value="${c.hoy}" aria-label="Hora del aviso del mismo día"></div>
+    <div class="installbar">${activo?'<button class="btn ghost" data-avoff>Apagar avisos</button><button class="btn ghost" data-avtest>Probar aviso</button>':'<button class="btn" data-avon>Activar avisos</button>'}</div>`}</div>`;
+}
+async function avActivar(){
+  if(!avSoporte()){ toast('Este equipo no permite avisos'); return; }
+  let p=Notification.permission; if(p==='default'){ try{ p=await Notification.requestPermission(); }catch(e){} }
+  if(p!=='granted'){ toast('No se dio permiso para los avisos'); render(); return; }
+  const c=avCfg(); c.on=true; avGuardar(c);
+  render(); toast('Avisos activados'); avCheck();
+}
+addEventListener('load',()=>{
+  const q=new URLSearchParams(location.search).get('dia'); if(q&&/^\d{4}-\d{2}-\d{2}$/.test(q)){ history.replaceState(null,'',location.pathname); irADia(q); }
+  if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.dia) irADia(e.data.dia); });
+  setTimeout(avCheck,4000); setInterval(avCheck,60000);
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(avCheck,2500); });
+});
 
 /* ---------- Lista de entregas en PDF ---------- */
 const PDF_W=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,556,556,556,556,260,556,333,737,370,556,584,0,737,552,400,549,333,333,333,576,537,333,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,549,611,556,556,556,556,500,556,500], PDF_WB=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,556,556,556,556,280,556,333,737,370,556,584,0,737,552,400,549,333,333,333,576,556,333,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,549,611,611,611,611,611,556,611,556];
@@ -1417,7 +1495,7 @@ function renderMarca(){
       <tr><td style="color:var(--muted);padding:6px 0">Anticipo sugerido</td><td style="text-align:right"><label class="aj-in"><input type="number" min="0" max="100" step="5" inputmode="numeric" data-aj="ant" value="${AJ.ant}" aria-label="Anticipo sugerido en porcentaje"> %</label></td></tr></table></div>
     <div class="panel"><h2>La app en este equipo</h2><p class="sub" style="font-size:14px">${standalone()?'Ya está instalada en este equipo.':'Instálala en la tablet o el celular para abrirla desde la pantalla de inicio, como cualquier app.'}</p>
       <div class="installbar">${standalone()?'':'<button class="btn" data-install>Instalar app</button>'}${NUBE.on?'':'<button class="btn ghost" data-reset>Restablecer datos de ejemplo</button>'}</div>
-      <p class="sub" style="margin-top:10px;font-size:13px">${NUBE.on?'Los pedidos se guardan en línea y se ven en todos los equipos.':'Demo: los pedidos que captures se guardan solo en este equipo.'}</p></div>${panelNube()}${panelImp()}
+      <p class="sub" style="margin-top:10px;font-size:13px">${NUBE.on?'Los pedidos se guardan en línea y se ven en todos los equipos.':'Demo: los pedidos que captures se guardan solo en este equipo.'}</p></div>${panelNube()}${panelImp()}${panelAvisos()}
   </div>`;
 }
 
@@ -1680,7 +1758,7 @@ function renderCatalogoVer(){
 }
 function renderEquipo(){
   return topbar()+`<div class="head"><div><h1>Este equipo</h1><p class="sub">Cuenta, impresión e instalación de la app en este equipo.</p></div></div>
-  <div class="cat-grid">${panelNube()}${panelImp()}
+  <div class="cat-grid">${panelNube()}${panelImp()}${panelAvisos()}
     <div class="panel"><h2>La app en este equipo</h2><p class="sub" style="font-size:14px">${standalone()?'Ya está instalada en este equipo.':'Instálala para abrirla desde la pantalla de inicio, como cualquier app.'}</p>
       ${standalone()?'':'<div class="installbar"><button class="btn" data-install>Instalar app</button></div>'}</div></div>`;
 }
@@ -1711,6 +1789,10 @@ document.addEventListener('click',e=>{
   if(D.cotestado){const q=quotes.find(x=>x.folio===state.selCot); q.estado=D.cotestado; render(); toast('Cotización: '+q.estado.toLowerCase()); return;}
   if(D.convert){const q=quotes.find(x=>x.folio===D.convert); draft=Object.assign(freshOrder(),clone(q.draft),{fromCot:q.folio,pay:'',recibo:''}); if(draft.sinFecha||!draft.fecha||draft.fecha<TODAY){draft.fecha=''; draft.hora='';} draft.sinFecha=false; if(cotState(q)==='Pendiente') draft.lock={sig:sigOf(draft),lines:q.lines.filter(l=>!String(l[0]).startsWith('Descuento')),folio:q.folio}; state.mode='pedido'; state.step=0; state.tier=0; go('nuevo'); toast('Pastel y precio copiados. Completa lo que falta para el pedido'); return;}
   if(D.delcot){quotes=quotes.filter(x=>x.folio!==D.delcot); go('cotizacion'); toast('Cotización eliminada'); return;}
+  if(D.recday){ irADia(D.recday); return; }
+  if(b.hasAttribute('data-avon')){ avActivar(); return; }
+  if(b.hasAttribute('data-avoff')){ const c=avCfg(); c.on=false; avGuardar(c); render(); toast('Avisos apagados en este equipo'); return; }
+  if(b.hasAttribute('data-avtest')){ const m=diaMas(hoyISO(),1), M=pendientesDe(m); avMostrar('Prueba: mañana '+nEnt(M.length),M.length?avLista(M,4):'Así se verán los recordatorios de entregas.','prueba',m); return; }
   if(D.day){state.day=D.day; render(); if(innerWidth<821){const dw=document.querySelector('.drawer'); if(dw) dw.scrollIntoView({behavior:'smooth',block:'start'});} return;}
   if(D.vper){state.vPer=D.vper; state.vOff=0; state.vAll=false; render(); return;}
   if(D.voff!==undefined){state.vOff=+D.voff===0?0:(state.vOff||0)+(+D.voff); state.vAll=false; render(); return;}
@@ -1783,6 +1865,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('add-')){const k=e.target.id.replace(/^add-[npc]-/,''); const btn=document.querySelector(`[data-edadd="${k}"]`); if(btn){e.preventDefault(); btn.click();}} });
 document.addEventListener('input',e=>{const t=e.target; if(t.dataset.edp){ /* el precio se guarda mientras se escribe (antes solo al salir del campo y se perdía si se cerraba la app) */ const i=itemOf(t.dataset.edp,t.dataset.id); if(i&&t.value!==''){ i.p=Math.max(0,+t.value||0); clearTimeout(save.h); save.h=setTimeout(save,700); } return; } if(t.dataset.pd!==undefined){draft.pisosDiseno=draft.pisosDiseno||{}; draft.pisosDiseno[t.dataset.pd]=t.value; return;} if(t.dataset.tf){tierObj()[t.dataset.tf]=/Precio$/.test(t.dataset.tf)?Math.max(0,+t.value||0):t.value; if(/Precio$|^otroRel$/.test(t.dataset.tf)) refreshQuote(); if(t.dataset.tf==='otroRel') refreshCake(); if(t.dataset.tf==='mensaje'||t.dataset.tf==='tematica') refreshCake(); return;} const f=t.dataset.f; if(!f) return; draft[f]=t.hasAttribute('data-num')?Math.max(0,+t.value||0):t.value; if(f==='desc'||f==='descMotivo') refreshQuote(); });
 document.addEventListener('change',e=>{const t=e.target,D=t.dataset; if(D.dlf){state[D.dlf]=t.value; render(); return;}
+  if(D.avh){ if(!/^\d{2}:\d{2}$/.test(t.value)) return; const c=avCfg(); c[D.avh]=t.value; avGuardar(c); toast((D.avh==='hoy'?'Aviso del mismo día: ':'Aviso un día antes: ')+t.value); return; }
   if(D.f){ draft[D.f]=D.num!==undefined?Math.max(0,+t.value||0):t.value; if(D.f==='fecha'||D.f==='desc') render(); return; }
   if(D.pickselect){ setOne(catOf(D.pickselect),t.value); render(); return; }
   if(D.aj){ const k=D.aj, v=Math.round(+t.value); const ok=k==='cap'?v>=1&&v<=99:v>=0&&v<=100; if(!ok){ t.value=AJ[k]; toast(k==='cap'?'La capacidad va de 1 a 99 pasteles':'El anticipo va de 0 a 100%'); return; }
